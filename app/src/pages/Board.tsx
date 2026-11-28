@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useChain } from '../lib/chain'
 import type { VaultView } from '../lib/data'
-import { CapitalTape, Skeleton, SortIcon, StatusTag } from '../components/ui'
+import { CapitalTape, CheckIcon, Skeleton, SortIcon, StatusTag } from '../components/ui'
 import { fmtPct, fmtPrice, fmtUsd, shortKey, toNum } from '../lib/format'
 
 type SortKey = 'name' | 'price' | 'pool' | 'record'
@@ -51,8 +51,8 @@ export function Board() {
         <div>
           <h1>Vaults</h1>
           <p className="lede">
-            Back a P2P merchant with USDC. Their bond stays locked on-chain, they can only draw a multiple of it, and the
-            profit they return raises your share price.
+            Back a verified P2P merchant with USDC. Their bond stays locked on-chain, they can only draw a multiple of it,
+            and the profit they return raises your share price.
           </p>
           <p className="hint" style={{ marginTop: 8 }}>
             Devnet demo: these desks are test merchants trading test USDC. No real money moves.
@@ -155,7 +155,15 @@ export function Board() {
                       </Link>
                       <div className="vault-sub">
                         <span className="tier">T{v.acc.tier}</span>
-                        <span>{shortKey(v.acc.merchant.toBase58())}</span>
+                        {v.profile ? (
+                          <span className={v.profile.status === 'verified' ? 'verified-mark' : 'down'}>
+                            {v.profile.status === 'verified' ? <CheckIcon /> : null}
+                            {v.profile.acc.exchange} · {v.profile.acc.exchangeHandle}
+                            {v.profile.status !== 'verified' && ` (${v.profile.status === 'pending' ? 'in review' : v.profile.status})`}
+                          </span>
+                        ) : (
+                          <span>{shortKey(v.acc.merchant.toBase58())}</span>
+                        )}
                       </div>
                     </td>
                     <td data-col="price">

@@ -10,6 +10,7 @@ import {
   bondPda,
   configPda,
   drawPda,
+  merchantPda,
   positionPda,
   reservePda,
   sharesPda,
@@ -18,7 +19,7 @@ import {
   vaultPda,
 } from './program'
 import type { PoolxProgram } from './program'
-import type { VaultView } from './data'
+import type { MerchantStatus, VaultView } from './data'
 import { toNum } from './format'
 
 const bn = (v: bigint | number) => new BN(v.toString())
@@ -48,6 +49,56 @@ export async function faucet(program: PoolxProgram, amount: bigint) {
     .rpc()
 }
 
+export interface MerchantDetails {
+  displayName: string
+  exchange: string
+  exchangeHandle: string
+  country: string
+  /** Claimed monthly P2P volume in base units. */
+  monthlyVolume: bigint
+  yearsTrading: number
+  /** SHA-256 of the verification documents; the files themselves never leave the device. */
+  docsHash: Uint8Array
+}
+
+const detailsArg = (d: MerchantDetails) => ({
+  displayName: d.displayName,
+  exchange: d.exchange,
+  exchangeHandle: d.exchangeHandle,
+  country: d.country,
+  monthlyVolume: bn(d.monthlyVolume),
+  yearsTrading: d.yearsTrading,
+  docsHash: Array.from(d.docsHash),
+})
+
+export async function registerMerchant(program: PoolxProgram, d: MerchantDetails) {
+  const authority = me(program)
+  return program.methods
+    .registerMerchant(detailsArg(d))
+    .accountsPartial({ authority, profile: merchantPda(authority), systemProgram: SystemProgram.programId })
+    .rpc()
+}
+
+export async function updateMerchant(program: PoolxProgram, d: MerchantDetails) {
+  const authority = me(program)
+  return program.methods
+    .updateMerchant(detailsArg(d))
+    .accountsPartial({ authority, profile: merchantPda(authority) })
+    .rpc()
+}
+
+export async function reviewMerchant(
+  program: PoolxProgram,
+  merchant: PublicKey,
+  status: Exclude<MerchantStatus, 'pending'>,
+  note: string,
+) {
+  return program.methods
+    .reviewMerchant({ [status]: {} } as never, note)
+    .accountsPartial({ admin: me(program), config: configPda(), profile: merchantPda(merchant) })
+    .rpc()
+}
+
 export async function createVault(
   program: PoolxProgram,
   args: { name: string; operatorFeeBps: number; termSecs: number; bond: bigint },
@@ -59,6 +110,7 @@ export async function createVault(
     .accountsPartial({
       merchant,
       config: configPda(),
+      profile: merchantPda(merchant),
       vault,
       shareMint: sharesPda(vault),
       reserve: reservePda(vault),
@@ -131,6 +183,7 @@ export async function draw(program: PoolxProgram, v: VaultView, amount: bigint) 
     .accountsPartial({
       merchant,
       vault: v.address,
+      profile: v.acc.profile,
       draw: drawPda(v.address, toNum(v.acc.drawCount)),
       reserve: v.acc.reserve,
       payout: v.acc.payout,
@@ -140,10 +193,15 @@ export async function draw(program: PoolxProgram, v: VaultView, amount: bigint) 
     .rpc()
 }
 
-export async function repay(program: PoolxProgram, v: VaultView, grossReturned: bigint) {
+export async function repay(
+  program: PoolxProgram,
+  v: VaultView,
+  grossReturned: bigint,
+  report: { trades: number; volume: bigint },
+) {
   const merchant = me(program)
   return program.methods
-    .repay(bn(grossReturned))
+    .repay(bn(grossReturned), { trades: report.trades, volume: bn(report.volume) })
     .accountsPartial({
       merchant,
       config: configPda(),

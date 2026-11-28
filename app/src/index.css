@@ -1143,6 +1143,7 @@ p {
     flex: 1;
     justify-content: center;
     font-size: 14px;
+    white-space: nowrap;
     border-bottom: 0;
     border-top: 3px solid transparent;
   }
@@ -1156,7 +1157,8 @@ p {
     padding: 2px 8px;
   }
   .wallet-bal,
-  .hide-sm {
+  .hide-sm,
+  .hide-sm-inline {
     display: none;
   }
   .summary .dateline {
@@ -1273,5 +1275,190 @@ p {
   }
   .history .hide-sm-cell {
     display: none;
+  }
+}
+
+/* ---------------- merchant onboarding & registry ---------------- */
+
+.steps {
+  list-style: none;
+  display: flex;
+  gap: var(--s2) var(--s5);
+  flex-wrap: wrap;
+  margin: 0 0 var(--s5);
+  padding: 0 0 var(--s3);
+  border-bottom: 1px solid var(--rule);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-3);
+}
+.steps li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.steps-n {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid var(--rule-strong);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.steps li[data-state='current'] {
+  color: var(--ink);
+}
+.steps li[data-state='current'] .steps-n {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper);
+}
+.steps li[data-state='done'] {
+  color: var(--up);
+}
+.steps li[data-state='done'] .steps-n {
+  border-color: var(--up);
+}
+
+.form-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--s3);
+}
+
+.field .file-drop {
+  /* It's a <label> (so the whole box opens the picker); undo the field-label caps. */
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink-2);
+}
+.file-drop {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  border: 1px dashed var(--rule-strong);
+  border-radius: var(--radius);
+  padding: var(--s3) var(--s4);
+  cursor: pointer;
+  background: var(--paper);
+}
+.file-drop:hover,
+.file-drop:focus-within {
+  border-color: var(--ink);
+}
+.file-drop input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.file-drop-title {
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--ink);
+}
+.fingerprint {
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-size: 12.5px;
+  color: var(--ink-2);
+  word-break: break-all;
+}
+
+.report {
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  padding: var(--s3) var(--s4) var(--s4);
+  margin: 0;
+  display: grid;
+  gap: var(--s2);
+}
+.report legend {
+  font-family: var(--font-cond);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  padding: 0 6px;
+}
+
+.verified-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--up);
+  font-weight: 600;
+}
+
+.registry-tabs {
+  max-width: 420px;
+  margin: var(--s5) 0 var(--s4);
+}
+.registry {
+  border-top: 1px solid var(--ink);
+}
+.registry-row {
+  display: grid;
+  grid-template-columns: minmax(220px, 1.1fr) minmax(0, 1.4fr);
+  gap: var(--s2) var(--s5);
+  align-items: center;
+  padding: var(--s4) 0;
+  border-bottom: 1px solid var(--rule);
+}
+.registry-name {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  flex-wrap: wrap;
+  font-weight: 700;
+  font-size: 16px;
+}
+.registry-name a {
+  color: inherit;
+}
+.registry-facts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--s3);
+  margin: 0;
+}
+.registry-facts dt {
+  font-size: 12px;
+  color: var(--ink-3);
+  font-weight: 600;
+}
+.registry-facts dd {
+  margin: 2px 0 0;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.registry-note {
+  grid-column: 1 / -1;
+  font-size: 13.5px;
+  color: var(--ink-2);
+}
+.registry-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: var(--s2);
+  align-items: center;
+  flex-wrap: wrap;
+}
+.registry-actions .input-wrap {
+  flex: 1 1 260px;
+  max-width: 420px;
+}
+
+@media (max-width: 760px) {
+  .form-pair,
+  .registry-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .registry-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

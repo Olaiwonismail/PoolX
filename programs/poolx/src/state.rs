@@ -34,6 +34,8 @@ pub enum VaultStatus {
 #[derive(InitSpace)]
 pub struct Vault {
     pub merchant: Pubkey,
+    /// The merchant's verified profile. Draws stop if it loses its verification.
+    pub profile: Pubkey,
     #[max_len(32)]
     pub name: String,
     /// The only token account draws can be sent to (the merchant's exchange deposit route).
@@ -60,6 +62,9 @@ pub struct Vault {
     pub total_operator_fees: u64,
     pub total_protocol_fees: u64,
     pub total_losses: u64,
+    /// Trading activity the merchant reported across all repaid cycles.
+    pub total_trades: u64,
+    pub total_volume: u64,
     pub cycles_completed: u32,
     pub on_time_cycles: u32,
     pub late_cycles: u32,
@@ -111,6 +116,10 @@ pub struct Draw {
     /// Gross amount the merchant reported returning (principal + gross profit).
     pub returned: u64,
     pub gross_profit: u64,
+    /// The merchant's report of what the capital did this cycle: completed P2P trades and
+    /// USDC volume traded. Self-reported today; exchange attestations confirm it later.
+    pub trades: u32,
+    pub volume: u64,
     /// Bond recovered on liquidation.
     pub recovered: u64,
     /// Share price right after this draw closed, scaled by PRICE_SCALE. Gives the app a price
@@ -118,6 +127,99 @@ pub struct Draw {
     pub price_after: u64,
     pub status: DrawStatus,
     pub bump: u8,
+}
+
+#[derive(AnchorSerialize, AnchorDeserialize, Clone, Copy, PartialEq, Eq, InitSpace, Debug)]
+pub enum MerchantStatus {
+    /// Submitted, waiting for the risk team.
+    Pending,
+    Verified,
+    Rejected,
+    /// Was verified, then pulled: no new draws until re-verified.
+    Suspended,
+}
+
+/// Who a merchant is and whether PoolX has checked them. Identity documents are reviewed
+/// off-chain; only their SHA-256 fingerprint is stored here, so nothing personal is on-chain.
+#[account]
+#[derive(InitSpace)]
+pub struct MerchantProfile {
+    pub authority: Pubkey,
+    #[max_len(32)]
+    pub display_name: String,
+    /// Where they trade, e.g. "Bybit" or "OKX".
+    #[max_len(16)]
+    pub exchange: String,
+    /// Their public merchant name or ID on that exchange.
+    #[max_len(32)]
+    pub exchange_handle: String,
+    /// ISO 3166 two-letter country code.
+    #[max_len(2)]
+    pub country: String,
+    /// Self-declared P2P volume per month, USDC base units. Checked during review.
+    pub monthly_volume: u64,
+    pub years_trading: u8,
+    /// SHA-256 of the verification documents the merchant submitted off-chain.
+    pub docs_hash: [u8; 32],
+    pub status: MerchantStatus,
+    pub submitted_at: i64,
+    pub reviewed_at: i64,
+    pub reviewer: Pubkey,
+    /// Reviewer's reason, shown to the merchant (e.g. why a profile was rejected).
+    #[max_len(64)]
+    pub review_note: String,
+    /// The merchant's vault once opened; default until then.
+    pub vault: Pubkey,
+    pub bump: u8,
+}
+
+/// Fields a merchant submits when registering or updating their profile.
+#[derive(AnchorSerialize, AnchorDeserialize, Clone, Debug)]
+pub struct MerchantDetails {
+    pub display_name: String,
+    pub exchange: String,
+    pub exchange_handle: String,
+    pub country: String,
+    pub monthly_volume: u64,
+    pub years_trading: u8,
+    pub docs_hash: [u8; 32],
+}
+
+impl MerchantDetails {
+    pub fn validate(&self) -> Result<()> {
+        let ok = |v: &str, max: usize| !v.trim().is_empty() && v.len() <= max;
+        require!(
+            ok(&self.display_name, MAX_DISPLAY_NAME_LEN)
+                && ok(&self.exchange, MAX_EXCHANGE_LEN)
+                && ok(&self.exchange_handle, MAX_HANDLE_LEN)
+                && self.docs_hash != [0u8; 32],
+            PoolxError::InvalidProfile
+        );
+        require!(
+            self.country.len() == COUNTRY_LEN && self.country.bytes().all(|b| b.is_ascii_uppercase()),
+            PoolxError::InvalidCountry
+        );
+        Ok(())
+    }
+}
+
+impl MerchantProfile {
+    pub fn apply(&mut self, d: MerchantDetails) {
+        self.display_name = d.display_name;
+        self.exchange = d.exchange;
+        self.exchange_handle = d.exchange_handle;
+        self.country = d.country;
+        self.monthly_volume = d.monthly_volume;
+        self.years_trading = d.years_trading;
+        self.docs_hash = d.docs_hash;
+    }
+}
+
+/// What the merchant reports about a cycle when repaying.
+#[derive(AnchorSerialize, AnchorDeserialize, Clone, Copy, Debug)]
+pub struct TradeReport {
+    pub trades: u32,
+    pub volume: u64,
 }
 
 /// One backer's running totals in one vault, so earnings can be shown from on-chain state.
@@ -195,6 +297,8 @@ pub struct Repaid {
     pub backer_profit: u64,
     pub operator_fee: u64,
     pub protocol_fee: u64,
+    pub trades: u32,
+    pub volume: u64,
     pub on_time: bool,
     pub new_tier: u8,
     pub nav_after: u64,
@@ -210,6 +314,20 @@ pub struct Liquidated {
     pub loss: u64,
     pub nav_after: u64,
     pub supply: u64,
+}
+
+#[event]
+pub struct MerchantSubmitted {
+    pub profile: Pubkey,
+    pub authority: Pubkey,
+    pub resubmission: bool,
+}
+
+#[event]
+pub struct MerchantReviewed {
+    pub profile: Pubkey,
+    pub status: MerchantStatus,
+    pub reviewer: Pubkey,
 }
 
 #[event]

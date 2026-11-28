@@ -10,6 +10,7 @@ import type { DrawAccount, DrawStatus, PricePoint, VaultView } from '../lib/data
 import { ata, explorerAddress } from '../lib/program'
 import { AmountField, ArrowLeft, CapitalTape, FaucetButton, Skeleton, StatusTag, checkAmount } from '../components/ui'
 import { PriceChart } from '../components/PriceChart'
+import { MerchantTag, ProfileFacts } from '../components/merchant'
 import {
   fmtBps,
   fmtDate,
@@ -86,6 +87,8 @@ export function VaultPage() {
   const chg = v.price - 1
   const timing = v.openDraw ? drawTiming(v.openDraw, Number(config?.graceSecs ?? 0), now) : null
   const onTimeRate = v.acc.cyclesCompleted > 0 ? v.acc.onTimeCycles / v.acc.cyclesCompleted : null
+  const grossProfit = toNum(v.acc.totalBackerProfit) + toNum(v.acc.totalOperatorFees) + toNum(v.acc.totalProtocolFees)
+  const volume = toNum(v.acc.totalVolume)
 
   return (
     <div className="page">
@@ -98,8 +101,14 @@ export function VaultPage() {
           <h1>{v.acc.name}</h1>
           <div className="vault-meta">
             <span className="tier">Tier {v.acc.tier}</span>
+            {v.profile && <MerchantTag status={v.profile.status} />}
+            {v.profile && (
+              <span>
+                {v.profile.acc.exchange} · {v.profile.acc.exchangeHandle}
+              </span>
+            )}
             <span>
-              Merchant{' '}
+              Wallet{' '}
               <a href={explorerAddress(v.acc.merchant.toBase58())} target="_blank" rel="noreferrer">
                 {shortKey(v.acc.merchant.toBase58(), 5)}
               </a>
@@ -152,7 +161,15 @@ export function VaultPage() {
               <Fact label="Profit to backers" value={fmtUsd(v.acc.totalBackerProfit)} tone="up" />
               <Fact label="Merchant's fees" value={fmtUsd(v.acc.totalOperatorFees)} />
               <Fact label="Losses written off" value={fmtUsd(v.acc.totalLosses)} tone={toNum(v.acc.totalLosses) > 0 ? 'down' : undefined} />
+              <Fact label="Trades reported" value={toNum(v.acc.totalTrades).toLocaleString('en-US')} />
+              <Fact label="Volume reported" value={fmtUsd(volume, { compact: true })} />
+              <Fact label="Earned per $ traded" value={volume > 0 ? fmtPct(grossProfit / volume, false) : '–'} />
+              <Fact label="Gross profit" value={fmtUsd(grossProfit)} />
             </dl>
+            <p className="hint" style={{ marginTop: 10 }}>
+              Trades and volume are the merchant's own report at each repayment. The program records them; exchange
+              attestations would confirm them.
+            </p>
           </section>
 
           <section className="section">
@@ -173,6 +190,7 @@ export function VaultPage() {
                       <th className="hide-sm-cell">Drawn</th>
                       <th>Returned</th>
                       <th>Profit</th>
+                      <th className="hide-sm-cell">Reported</th>
                       <th>Result</th>
                     </tr>
                   </thead>
@@ -189,6 +207,16 @@ export function VaultPage() {
 
         <aside>
           <BackerPanel v={v} />
+          {v.profile && (
+            <div className="panel">
+              <h2>The merchant</h2>
+              <ProfileFacts p={v.profile} />
+              <p className="hint" style={{ marginTop: 12 }}>
+                Checked by the PoolX risk team before the vault opened. If the merchant changes these details, their draws
+                pause until the team reviews them again.
+              </p>
+            </div>
+          )}
           <div className="panel">
             <h2>Risk, plainly</h2>
             {v.status === 'defaulted' ? (
@@ -253,6 +281,11 @@ function DrawRow({ d }: { d: DrawAccount }) {
           : status === 'defaulted'
             ? `−${fmtUsd(principal - toNum(d.recovered))}`
             : `+${fmtUsd(d.grossProfit)} (${fmtPct(toNum(d.grossProfit) / principal, false)})`}
+      </td>
+      <td className="hide-sm-cell muted">
+        {status === 'open' || status === 'defaulted'
+          ? '–'
+          : `${d.trades} trades · ${fmtUsd(d.volume, { compact: true })}`}
       </td>
       <td>
         <span className={`tag ${cls}`}>{label}</span>

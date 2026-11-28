@@ -3,6 +3,7 @@ import { Board } from './pages/Board'
 import { VaultPage } from './pages/VaultPage'
 import { Portfolio } from './pages/Portfolio'
 import { MerchantDesk } from './pages/MerchantDesk'
+import { Registry } from './pages/Registry'
 import { FaucetButton, Logo, WalletButton } from './components/ui'
 import { useChain } from './lib/chain'
 import { fmtUsd } from './lib/format'
@@ -22,7 +23,10 @@ export default function App() {
               Vaults
             </NavLink>
             <NavLink to="/portfolio">Portfolio</NavLink>
-            <NavLink to="/merchant">Merchant desk</NavLink>
+            <NavLink to="/merchant">
+              Merchant<span className="hide-sm-inline"> desk</span>
+            </NavLink>
+            <NavLink to="/registry">Registry</NavLink>
           </nav>
           <div className="topbar-right">
             <span className="net-tag">Devnet</span>
@@ -40,6 +44,7 @@ export default function App() {
           <Route path="/vault/:address" element={<VaultPage />} />
           <Route path="/portfolio" element={<Portfolio />} />
           <Route path="/merchant" element={<MerchantDesk />} />
+          <Route path="/registry" element={<Registry />} />
           <Route
             path="*"
             element={
@@ -58,7 +63,7 @@ export default function App() {
       <footer className="footer">
         <span>
           PoolX runs on Solana devnet with test USDC. No real money. Trading by merchants happens off-chain; the
-          program enforces bonds, draw limits and liquidation.
+          program enforces merchant verification, bonds, draw limits and liquidation.
         </span>
         <a href={explorerAddress(PROGRAM_ID.toBase58())} target="_blank" rel="noreferrer">
           Program on Explorer

@@ -3,13 +3,27 @@ import { PublicKey } from '@solana/web3.js'
 import type { Connection } from '@solana/web3.js'
 import { unpackAccount, unpackMint } from '@solana/spl-token'
 import type { Poolx } from '../idl/poolx'
-import { ata, configPda, drawPda, usdcMintPda } from './program'
+import { ata, configPda, drawPda, merchantPda, usdcMintPda } from './program'
 import type { PoolxProgram } from './program'
 import { toNum } from './format'
 
 export type VaultAccount = IdlAccounts<Poolx>['vault']
 export type DrawAccount = IdlAccounts<Poolx>['draw']
 export type ConfigAccount = IdlAccounts<Poolx>['config']
+export type ProfileAccount = IdlAccounts<Poolx>['merchantProfile']
+export type MerchantStatus = 'pending' | 'verified' | 'rejected' | 'suspended'
+
+export interface ProfileView {
+  address: PublicKey
+  acc: ProfileAccount
+  status: MerchantStatus
+}
+
+const toProfile = (address: PublicKey, acc: ProfileAccount): ProfileView => ({
+  address,
+  acc,
+  status: enumKey<MerchantStatus>(acc.status),
+})
 
 export type VaultStatus = 'active' | 'frozen' | 'defaulted'
 export type DrawStatus = 'open' | 'repaid' | 'repaidLate' | 'defaulted'
@@ -33,6 +47,8 @@ export interface VaultView {
   creditLimit: number
   openDraw: DrawAccount | null
   openDrawAddress: PublicKey | null
+  /** The merchant's registered profile (who they are, whether PoolX verified them). */
+  profile: ProfileView | null
 }
 
 export interface DrawTiming {
@@ -69,7 +85,10 @@ export async function fetchVaults(program: PoolxProgram): Promise<VaultView[]> {
   const openDrawKeys = vaults
     .filter((v) => v.account.openDraw)
     .map((v) => drawPda(v.publicKey, toNum(v.account.drawCount) - 1))
-  const openDraws = openDrawKeys.length ? await program.account.draw.fetchMultiple(openDrawKeys) : []
+  const [openDraws, profiles] = await Promise.all([
+    openDrawKeys.length ? program.account.draw.fetchMultiple(openDrawKeys) : Promise.resolve([]),
+    program.account.merchantProfile.fetchMultiple(vaults.map((v) => v.account.profile)),
+  ])
   const drawByVault = new Map<string, { acc: DrawAccount; key: PublicKey }>()
   openDraws.forEach((d, i) => {
     if (d) drawByVault.set(d.vault.toBase58(), { acc: d, key: openDrawKeys[i] })
@@ -83,6 +102,7 @@ export async function fetchVaults(program: PoolxProgram): Promise<VaultView[]> {
     const out = toNum(v.account.outstandingPrincipal)
     const nav = idle + out
     const od = drawByVault.get(v.publicKey.toBase58())
+    const prof = profiles[i]
     return {
       address: v.publicKey,
       acc: v.account,
@@ -96,6 +116,7 @@ export async function fetchVaults(program: PoolxProgram): Promise<VaultView[]> {
       creditLimit: (toNum(v.account.bondAmount) * (TIER_MULTIPLE_BPS[v.account.tier] ?? 80_000)) / 10_000,
       openDraw: od?.acc ?? null,
       openDrawAddress: od?.key ?? null,
+      profile: prof ? toProfile(v.account.profile, prof) : null,
     }
   })
 }
@@ -106,6 +127,17 @@ async function getMany(conn: Connection, keys: PublicKey[]) {
     out.push(...(await conn.getMultipleAccountsInfo(keys.slice(i, i + 99))))
   }
   return out
+}
+
+export async function fetchProfile(program: PoolxProgram, authority: PublicKey): Promise<ProfileView | null> {
+  const address = merchantPda(authority)
+  const acc = await program.account.merchantProfile.fetchNullable(address)
+  return acc ? toProfile(address, acc) : null
+}
+
+export async function fetchProfiles(program: PoolxProgram): Promise<ProfileView[]> {
+  const all = await program.account.merchantProfile.all()
+  return all.map((p) => toProfile(p.publicKey, p.account)).sort((a, b) => toNum(b.acc.submittedAt) - toNum(a.acc.submittedAt))
 }
 
 export async function fetchDraws(program: PoolxProgram, vault: PublicKey, count: number) {

@@ -1,14 +1,15 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useWalletModal } from '@solana/wallet-adapter-react-ui'
 import { useChain } from '../lib/chain'
 import { useToast } from '../lib/toast'
-import { createVault, draw, repay, topUpBond } from '../lib/actions'
-import { drawTiming, tierMultiple } from '../lib/data'
-import type { VaultView } from '../lib/data'
+import { createVault, draw, registerMerchant, repay, topUpBond, updateMerchant } from '../lib/actions'
+import { drawTiming, fetchProfile, tierMultiple } from '../lib/data'
+import type { ProfileView, VaultView } from '../lib/data'
 import { vaultPda } from '../lib/program'
 import { AmountField, CapitalTape, FaucetButton, Skeleton, StatusTag, checkAmount } from '../components/ui'
-import { fmtBps, fmtDate, fmtDuration, fmtPrice, fmtTerm, fmtUsd, toNum, UNIT } from '../lib/format'
+import { MerchantTag, ProfileFacts, ProfileForm } from '../components/merchant'
+import { fmtBps, fmtDate, fmtDuration, fmtPct, fmtPrice, fmtTerm, fmtUsd, parseUsd, toNum, UNIT } from '../lib/format'
 
 const TERMS: [number, string][] = [
   [120, '2 minutes (demo)'],
@@ -21,9 +22,22 @@ const TERMS: [number, string][] = [
 const MIN_BOND = 100 * UNIT
 
 export function MerchantDesk() {
-  const { program, canSign, vaults, loading } = useChain()
+  const { program, canSign, vaults, loading, version } = useChain()
   const { setVisible } = useWalletModal()
   const me = program.provider.publicKey
+  // undefined while loading, null when this wallet has never registered.
+  const [profile, setProfile] = useState<ProfileView | null | undefined>(undefined)
+
+  useEffect(() => {
+    if (!canSign || !me) return setProfile(undefined)
+    let cancelled = false
+    fetchProfile(program, me)
+      .then((p) => !cancelled && setProfile(p))
+      .catch(() => !cancelled && setProfile(null))
+    return () => {
+      cancelled = true
+    }
+  }, [canSign, me?.toBase58(), version])
 
   if (!canSign || !me) {
     return (
@@ -32,8 +46,8 @@ export function MerchantDesk() {
           <div>
             <h1>Merchant desk</h1>
             <p className="lede">
-              Raise working capital for your P2P desk from backers. You post a bond, draw inside your credit limit, and repay
-              with profit.
+              Raise working capital for your P2P desk from backers. Register, get verified, post a bond, then draw inside
+              your credit limit and repay with profit.
             </p>
           </div>
         </div>
@@ -48,6 +62,7 @@ export function MerchantDesk() {
   }
 
   const mine = vaults.find((v) => v.address.equals(vaultPda(me)))
+  const step = !profile ? 1 : profile.status === 'verified' ? 3 : 2
 
   return (
     <div className="page">
@@ -66,15 +81,168 @@ export function MerchantDesk() {
           </Link>
         )}
       </div>
-      {loading ? <Skeleton h={200} /> : mine ? <MyVault v={mine} /> : <CreateVault />}
+      {loading || profile === undefined ? (
+        <Skeleton h={200} />
+      ) : mine ? (
+        <MyVault v={mine} profile={profile} />
+      ) : (
+        <>
+          <Steps current={step} />
+          {!profile ? (
+            <Register />
+          ) : profile.status === 'verified' ? (
+            <CreateVault profile={profile} />
+          ) : (
+            <InReview profile={profile} />
+          )}
+        </>
+      )}
     </div>
   )
 }
 
-function CreateVault() {
+function Steps({ current }: { current: number }) {
+  const steps = ['Register your desk', 'Get verified', 'Open your vault']
+  return (
+    <ol className="steps" aria-label="Onboarding">
+      {steps.map((s, i) => (
+        <li key={s} data-state={i + 1 < current ? 'done' : i + 1 === current ? 'current' : 'todo'} aria-current={i + 1 === current ? 'step' : undefined}>
+          <span className="steps-n">{i + 1}</span> {s}
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+function ChecksPanel() {
+  return (
+    <div className="panel">
+      <h2>What the risk team checks</h2>
+      <dl className="kv">
+        <div>
+          <dt>Your exchange merchant account</dt>
+          <dd>exists and is yours</dd>
+        </div>
+        <div>
+          <dt>Volume and completion rate</dt>
+          <dd>match what you claim</dd>
+        </div>
+        <div>
+          <dt>ID documents</dt>
+          <dd>match the fingerprint</dd>
+        </div>
+        <div>
+          <dt>Merchant agreement</dt>
+          <dd>signed</dd>
+        </div>
+      </dl>
+      <p className="note" style={{ marginTop: 16 }}>
+        Only verified merchants can open a vault or draw capital. If you change your details later, draws pause until the
+        team reviews them again.
+      </p>
+    </div>
+  )
+}
+
+function Register() {
+  const { program, refresh } = useChain()
+  const { run } = useToast()
+  const [busy, setBusy] = useState(false)
+  return (
+    <div className="two-col">
+      <div className="panel">
+        <h2>Register your desk</h2>
+        <ProfileForm
+          submitLabel="Submit for review"
+          busy={busy}
+          onSubmit={async (d) => {
+            setBusy(true)
+            const sig = await run('Submitting profile', () => registerMerchant(program, d), 'Profile submitted for review')
+            setBusy(false)
+            if (sig) await refresh()
+          }}
+        />
+      </div>
+      <div>
+        <ChecksPanel />
+      </div>
+    </div>
+  )
+}
+
+function InReview({ profile }: { profile: ProfileView }) {
+  const { program, refresh, config } = useChain()
+  const { run } = useToast()
+  const [editing, setEditing] = useState(profile.status === 'rejected')
+  const [busy, setBusy] = useState(false)
+  const isAdmin = !!config && !!program.provider.publicKey && config.admin.equals(program.provider.publicKey)
+
+  return (
+    <div className="two-col">
+      <div className="panel">
+        <div className="spread" style={{ marginBottom: 12 }}>
+          <h2 style={{ margin: 0 }}>{profile.acc.displayName}</h2>
+          <MerchantTag status={profile.status} />
+        </div>
+        {profile.status === 'pending' && (
+          <p className="note" style={{ marginBottom: 16 }}>
+            Your profile is with the PoolX risk team. Once they verify it you can open your vault here.
+            {isAdmin && (
+              <>
+                {' '}
+                Your wallet is the reviewer on this network: <Link to="/registry">review it in the registry</Link>.
+              </>
+            )}
+          </p>
+        )}
+        {profile.status === 'rejected' && (
+          <p className="note" style={{ marginBottom: 16 }}>
+            <b>Not approved{profile.acc.reviewNote ? ':' : '.'}</b> {profile.acc.reviewNote} Fix your details and resubmit.
+          </p>
+        )}
+        {profile.status === 'suspended' && (
+          <p className="note" style={{ marginBottom: 16, background: 'var(--down-wash)', color: '#5e120c' }}>
+            <b>Suspended.</b> {profile.acc.reviewNote || 'Contact the risk team to be reinstated.'}
+          </p>
+        )}
+        {editing && profile.status !== 'suspended' ? (
+          <ProfileForm
+            initial={profile}
+            submitLabel="Resubmit for review"
+            busy={busy}
+            onCancel={profile.status === 'rejected' ? undefined : () => setEditing(false)}
+            onSubmit={async (d) => {
+              setBusy(true)
+              const sig = await run('Resubmitting profile', () => updateMerchant(program, d), 'Profile resubmitted for review')
+              setBusy(false)
+              if (sig) {
+                setEditing(false)
+                await refresh()
+              }
+            }}
+          />
+        ) : (
+          <div className="stack">
+            <ProfileFacts p={profile} />
+            {profile.status === 'pending' && (
+              <button className="btn btn-ghost" onClick={() => setEditing(true)}>
+                Edit details
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+      <div>
+        <ChecksPanel />
+      </div>
+    </div>
+  )
+}
+
+function CreateVault({ profile }: { profile: ProfileView }) {
   const { program, usdc, refresh, config } = useChain()
   const { run } = useToast()
-  const [name, setName] = useState('')
+  const [name, setName] = useState(profile.acc.displayName)
   const [bond, setBond] = useState('500')
   const [fee, setFee] = useState('30')
   const [term, setTerm] = useState(7 * 86_400)
@@ -96,12 +264,15 @@ function CreateVault() {
   return (
     <div className="two-col">
       <div className="panel">
-        <h2>Open your vault</h2>
+        <div className="spread" style={{ marginBottom: 12 }}>
+          <h2 style={{ margin: 0 }}>Open your vault</h2>
+          <MerchantTag status="verified" />
+        </div>
         <div className="stack">
           <div className="field">
-            <label htmlFor="vname">Desk name</label>
+            <label htmlFor="vname">Vault name</label>
             <div className="input-wrap">
-              <input id="vname" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Surulere P2P Desk" maxLength={40} />
+              <input id="vname" value={name} onChange={(e) => setName(e.target.value)} maxLength={40} />
             </div>
             {nameErr && <span className="hint hint-error">{nameErr}</span>}
           </div>
@@ -206,10 +377,11 @@ function CreateVault() {
   )
 }
 
-function MyVault({ v }: { v: VaultView }) {
+function MyVault({ v, profile }: { v: VaultView; profile: ProfileView | null }) {
   const { config, now } = useChain()
   const timing = v.openDraw ? drawTiming(v.openDraw, Number(config?.graceSecs ?? 0), now) : null
   const toNextTier = v.acc.tier >= 4 ? null : 3 - v.acc.onTimeStreak
+  const verified = profile?.status === 'verified'
 
   return (
     <>
@@ -218,6 +390,7 @@ function MyVault({ v }: { v: VaultView }) {
           <h1>{v.acc.name}</h1>
           <div className="vault-meta">
             <span className="tier">Tier {v.acc.tier}</span>
+            {profile && <MerchantTag status={profile.status} />}
             <span>Your fee {fmtBps(v.acc.operatorFeeBps)}</span>
             <span>Term {fmtTerm(toNum(v.acc.termSecs))}</span>
             <StatusTag v={v} />
@@ -234,6 +407,18 @@ function MyVault({ v }: { v: VaultView }) {
         </div>
       </div>
 
+      {!verified && profile && (
+        <div className="alert alert-due" role="status" style={{ marginBottom: 24 }}>
+          <div>
+            <strong>{profile.status === 'suspended' ? 'Draws are suspended' : 'Draws are paused while your profile is reviewed'}</strong>
+            {profile.status === 'suspended'
+              ? profile.acc.reviewNote || 'The risk team suspended your profile.'
+              : 'You changed your details, so the risk team is checking them again.'}{' '}
+            You can still repay an open draw.
+          </div>
+        </div>
+      )}
+
       <section className="section">
         <h2 className="section-title">
           Your vault <span className="aside">Pool {fmtUsd(v.nav)} from backers</span>
@@ -242,7 +427,7 @@ function MyVault({ v }: { v: VaultView }) {
       </section>
 
       <div className="two-col">
-        <div>{v.openDraw && timing ? <RepayPanel v={v} timing={timing} /> : <DrawPanel v={v} />}</div>
+        <div>{v.openDraw && timing ? <RepayPanel v={v} timing={timing} /> : <DrawPanel v={v} verified={verified} />}</div>
         <div>
           <BondPanel v={v} />
         </div>
@@ -275,7 +460,7 @@ function Capacity({ v, preview }: { v: VaultView; preview: number }) {
   )
 }
 
-function DrawPanel({ v }: { v: VaultView }) {
+function DrawPanel({ v, verified }: { v: VaultView; verified: boolean }) {
   const { program, refresh } = useChain()
   const { run } = useToast()
   const [amount, setAmount] = useState('')
@@ -297,6 +482,8 @@ function DrawPanel({ v }: { v: VaultView }) {
         <Capacity v={v} preview={c.units ? Number(c.units) : 0} />
         {!active ? (
           <p className="note">This vault is {v.status} and can't draw.</p>
+        ) : !verified ? (
+          <p className="note">Draws open again once the risk team verifies your profile.</p>
         ) : available === 0 ? (
           <p className="note">No backer funds are idle yet. Share your vault page so backers can deposit.</p>
         ) : (
@@ -329,6 +516,8 @@ function RepayPanel({ v, timing }: { v: VaultView; timing: ReturnType<typeof dra
   const { run } = useToast()
   const principal = toNum(v.openDraw!.principal)
   const [amount, setAmount] = useState(() => (principal / UNIT).toString())
+  const [trades, setTrades] = useState('')
+  const [volume, setVolume] = useState('')
   const [busy, setBusy] = useState(false)
 
   const c = checkAmount(amount, {
@@ -345,6 +534,18 @@ function RepayPanel({ v, timing }: { v: VaultView; timing: ReturnType<typeof dra
   const youPay = gross - myFee
   const short = (usdc ?? 0) < youPay
   const late = timing.secsToDue < 0
+
+  const tradeCount = trades.trim() === '' ? 0 : Number(trades)
+  const tradesErr =
+    trades.trim() !== '' && (!Number.isInteger(tradeCount) || tradeCount < 0 || tradeCount > 4_294_967_295)
+      ? 'Enter a whole number of trades'
+      : profit > 0 && tradeCount === 0
+        ? 'A profitable cycle needs at least one completed trade'
+        : null
+  const vol = volume.trim() === '' ? 0n : parseUsd(volume)
+  const volErr = vol === null ? 'Enter an amount like 12000' : null
+  const spread = vol && vol > 0n && profit > 0 ? profit / Number(vol) : null
+  const reportOk = !tradesErr && !volErr
 
   return (
     <div className="panel">
@@ -380,6 +581,28 @@ function RepayPanel({ v, timing }: { v: VaultView; timing: ReturnType<typeof dra
           onChange={setAmount}
           error={c.error}
         />
+
+        <fieldset className="report">
+          <legend>Trading report</legend>
+          <div className="form-pair">
+            <div className="field">
+              <label htmlFor="trades">Completed P2P trades</label>
+              <div className="input-wrap">
+                <input id="trades" inputMode="numeric" value={trades} onChange={(e) => setTrades(e.target.value)} placeholder="0" />
+              </div>
+            </div>
+            <AmountField id="volume" label="USDC volume traded" value={volume} onChange={setVolume} error={volErr} />
+          </div>
+          {tradesErr ? (
+            <span className="hint hint-error">{tradesErr}</span>
+          ) : (
+            <span className="hint">
+              Recorded on this draw for backers to see
+              {spread !== null ? `: ${fmtPct(spread, false)} earned per dollar traded` : ''}.
+            </span>
+          )}
+        </fieldset>
+
         {c.units && (
           <dl className="kv">
             <div>
@@ -411,10 +634,14 @@ function RepayPanel({ v, timing }: { v: VaultView; timing: ReturnType<typeof dra
         )}
         <button
           className="btn btn-block"
-          disabled={!c.units || busy || short}
+          disabled={!c.units || busy || short || !reportOk}
           onClick={async () => {
             setBusy(true)
-            const sig = await run('Repaying', () => repay(program, v, c.units!), `Repaid. Backers earned ${fmtUsd(toBackers)}.`)
+            const sig = await run(
+              'Repaying',
+              () => repay(program, v, c.units!, { trades: tradeCount, volume: vol ?? 0n }),
+              `Repaid. Backers earned ${fmtUsd(toBackers)}.`,
+            )
             setBusy(false)
             if (sig) await refresh()
           }}

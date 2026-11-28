@@ -4,7 +4,7 @@ use anchor_spl::token::{self, Mint, Token, TokenAccount, Transfer};
 use crate::{
     constants::*,
     error::PoolxError,
-    state::{Config, Vault, VaultCreated, VaultStatus},
+    state::{Config, MerchantProfile, MerchantStatus, Vault, VaultCreated, VaultStatus},
 };
 
 #[derive(Accounts)]
@@ -13,6 +13,14 @@ pub struct CreateVault<'info> {
     pub merchant: Signer<'info>,
     #[account(mut, seeds = [CONFIG_SEED], bump = config.bump)]
     pub config: Box<Account<'info, Config>>,
+    /// Only merchants the risk team has verified can open a vault.
+    #[account(
+        mut,
+        seeds = [MERCHANT_SEED, merchant.key().as_ref()],
+        bump = profile.bump,
+        constraint = profile.status == MerchantStatus::Verified @ PoolxError::MerchantNotVerified,
+    )]
+    pub profile: Box<Account<'info, MerchantProfile>>,
     #[account(
         init,
         payer = merchant,
@@ -94,6 +102,7 @@ pub fn handle_create_vault(
     let now = Clock::get()?.unix_timestamp;
     let vault = &mut ctx.accounts.vault;
     vault.merchant = ctx.accounts.merchant.key();
+    vault.profile = ctx.accounts.profile.key();
     vault.name = name.clone();
     vault.payout = ctx.accounts.merchant_usdc.key();
     vault.share_mint = ctx.accounts.share_mint.key();
@@ -110,6 +119,7 @@ pub fn handle_create_vault(
     vault.reserve_bump = ctx.bumps.reserve;
     vault.bond_bump = ctx.bumps.bond_reserve;
 
+    ctx.accounts.profile.vault = vault.key();
     let config = &mut ctx.accounts.config;
     config.vault_count = config.vault_count.saturating_add(1);
 

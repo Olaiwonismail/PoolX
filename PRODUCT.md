@@ -36,7 +36,7 @@ Turns P2P liquidity provision, today dominated by a few large merchants, into so
 
 ## Capabilities and Constraints
 
-- Program instructions: initialize config, faucet (devnet), create vault (name, bond, operator fee, term), top up bond, deposit, withdraw (idle funds only), draw (one open draw, up to tier multiple × bond), repay (gross returned; split into protocol fee, operator fee, backer profit), liquidate (permissionless after due + grace), admin freeze/unfreeze and faucet toggle.
+- Program instructions: initialize config, faucet (devnet), register / update / review merchant profile (vaults and draws require a verified profile), create vault (name, bond, operator fee, term), top up bond, deposit, withdraw (idle funds only), draw (one open draw, up to tier multiple × bond), repay (gross returned plus a trade report of completed trades and volume; split into protocol fee, operator fee, backer profit), liquidate (permissionless after due + grace), admin freeze/unfreeze and faucet toggle.
 - Tiers 1–4 = 3×, 4×, 6×, 8× bond. Three on-time cycles in a row raise a tier; a late repay drops one.
 - Terminology: *vault*, *backer*, *merchant*, *bond*, *draw*, *repay*, *share price*, *idle* vs *out with merchant*, *tier*, *credit limit*, *liquidate*.
 - Undecided: real exchange-data verification (API attestations, zkTLS) is planned, not built. Regulatory structure is undecided.

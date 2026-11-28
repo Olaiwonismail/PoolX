@@ -1,5 +1,7 @@
-import { StrictMode } from 'react'
+import { StrictMode, useEffect, useState } from 'react'
+import type { ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
+import type { Adapter } from '@solana/wallet-adapter-base'
 import { BrowserRouter } from 'react-router-dom'
 import { ConnectionProvider, WalletProvider } from '@solana/wallet-adapter-react'
 import { WalletModalProvider } from '@solana/wallet-adapter-react-ui'
@@ -11,10 +13,25 @@ import { ChainProvider } from './lib/chain'
 import { ToastProvider } from './lib/toast'
 
 // Wallets that implement Wallet Standard (Phantom, Solflare, Backpack...) are detected automatically.
+// In dev builds you can opt in to a throwaway test wallet (see src/dev/burner.ts); production never loads it.
+function Wallets({ children }: { children: ReactNode }) {
+  const [wallets, setWallets] = useState<Adapter[]>([])
+  useEffect(() => {
+    if (import.meta.env.DEV && localStorage.getItem('poolx-burner') === '1') {
+      void import('./dev/burner').then((m) => setWallets([new m.DevBurnerWalletAdapter()]))
+    }
+  }, [])
+  return (
+    <WalletProvider wallets={wallets} autoConnect>
+      {children}
+    </WalletProvider>
+  )
+}
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ConnectionProvider endpoint={RPC_URL} config={{ commitment: 'confirmed' }}>
-      <WalletProvider wallets={[]} autoConnect>
+      <Wallets>
         <WalletModalProvider>
           <ChainProvider>
             <ToastProvider>
@@ -24,7 +41,7 @@ createRoot(document.getElementById('root')!).render(
             </ToastProvider>
           </ChainProvider>
         </WalletModalProvider>
-      </WalletProvider>
+      </Wallets>
     </ConnectionProvider>
   </StrictMode>,
 )

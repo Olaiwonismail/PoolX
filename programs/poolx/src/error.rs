@@ -44,4 +44,18 @@ pub enum PoolxError {
     InvalidStatus,
     #[msg("Only the protocol admin can do this")]
     Unauthorized,
+    #[msg("Merchant details are missing or too long")]
+    InvalidProfile,
+    #[msg("Country must be a two-letter code like NG")]
+    InvalidCountry,
+    #[msg("Merchant profile is not verified")]
+    MerchantNotVerified,
+    #[msg("Merchant profile is suspended")]
+    MerchantSuspended,
+    #[msg("A review must set Verified, Rejected or Suspended")]
+    InvalidReview,
+    #[msg("Review note is too long")]
+    NoteTooLong,
+    #[msg("A profitable cycle must report at least one trade")]
+    NoTradesReported,
 }

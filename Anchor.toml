@@ -7,7 +7,7 @@ resolution = true
 skip-lint = false
 
 [programs.localnet]
-poolx = "Fb94Rmoinbqy4VMBnFbuQNKtJKPvT5RsRRSdemLSmCFy"
+poolx = "DYhBUjcLnnwyMQYxPh9EjnXPQRg96yVdDeAw2db9CGEc"
 
 [provider]
 cluster = "localnet"

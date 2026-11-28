@@ -51,3 +51,21 @@ pub fn handle_set_faucet(ctx: Context<SetFaucet>, enabled: bool) -> Result<()> {
     ctx.accounts.config.faucet_enabled = enabled;
     Ok(())
 }
+
+/// Hand the admin role (merchant reviews, freezes) to another key, e.g. a multisig.
+#[derive(Accounts)]
+pub struct SetAdmin<'info> {
+    pub admin: Signer<'info>,
+    #[account(
+        mut,
+        seeds = [CONFIG_SEED],
+        bump = config.bump,
+        has_one = admin @ PoolxError::Unauthorized,
+    )]
+    pub config: Box<Account<'info, Config>>,
+}
+
+pub fn handle_set_admin(ctx: Context<SetAdmin>, new_admin: Pubkey) -> Result<()> {
+    ctx.accounts.config.admin = new_admin;
+    Ok(())
+}

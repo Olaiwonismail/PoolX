@@ -5,7 +5,7 @@ use crate::{
     constants::*,
     error::PoolxError,
     math,
-    state::{Draw, DrawStatus, Drawn, Vault, VaultStatus},
+    state::{Draw, DrawStatus, Drawn, MerchantProfile, MerchantStatus, Vault, VaultStatus},
 };
 
 #[derive(Accounts)]
@@ -18,8 +18,13 @@ pub struct DrawCapital<'info> {
         bump = vault.bump,
         has_one = merchant,
         has_one = reserve,
+        has_one = profile,
     )]
     pub vault: Box<Account<'info, Vault>>,
+    /// A merchant whose verification was pulled (or who edited their details and is back in
+    /// review) cannot take new capital.
+    #[account(constraint = profile.status == MerchantStatus::Verified @ PoolxError::MerchantNotVerified)]
+    pub profile: Box<Account<'info, MerchantProfile>>,
     #[account(
         init,
         payer = merchant,

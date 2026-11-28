@@ -5,7 +5,7 @@
  * IDL can be found at `target/idl/poolx.json`.
  */
 export type Poolx = {
-  "address": "Fb94Rmoinbqy4VMBnFbuQNKtJKPvT5RsRRSdemLSmCFy",
+  "address": "DYhBUjcLnnwyMQYxPh9EjnXPQRg96yVdDeAw2db9CGEc",
   "metadata": {
     "name": "poolx",
     "version": "0.1.0",
@@ -46,6 +46,34 @@ export type Poolx = {
                   105,
                   103
                 ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "profile",
+          "docs": [
+            "Only merchants the risk team has verified can open a vault."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  101,
+                  114,
+                  99,
+                  104,
+                  97,
+                  110,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "merchant"
               }
             ]
           }
@@ -418,6 +446,16 @@ export type Poolx = {
               }
             ]
           }
+        },
+        {
+          "name": "profile",
+          "docs": [
+            "A merchant whose verification was pulled (or who edited their details and is back in",
+            "review) cannot take new capital."
+          ],
+          "relations": [
+            "vault"
+          ]
         },
         {
           "name": "draw",
@@ -821,6 +859,65 @@ export type Poolx = {
       "args": []
     },
     {
+      "name": "registerMerchant",
+      "discriminator": [
+        238,
+        245,
+        77,
+        132,
+        161,
+        88,
+        216,
+        248
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "profile",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  101,
+                  114,
+                  99,
+                  104,
+                  97,
+                  110,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "authority"
+              }
+            ]
+          }
+        },
+        {
+          "name": "systemProgram",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "details",
+          "type": {
+            "defined": {
+              "name": "merchantDetails"
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "repay",
       "discriminator": [
         234,
@@ -920,6 +1017,141 @@ export type Poolx = {
         {
           "name": "grossReturned",
           "type": "u64"
+        },
+        {
+          "name": "report",
+          "type": {
+            "defined": {
+              "name": "tradeReport"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "reviewMerchant",
+      "discriminator": [
+        119,
+        123,
+        83,
+        89,
+        25,
+        82,
+        40,
+        193
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "profile",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  101,
+                  114,
+                  99,
+                  104,
+                  97,
+                  110,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "profile.authority",
+                "account": "merchantProfile"
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "status",
+          "type": {
+            "defined": {
+              "name": "merchantStatus"
+            }
+          }
+        },
+        {
+          "name": "note",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "setAdmin",
+      "discriminator": [
+        251,
+        163,
+        0,
+        52,
+        91,
+        194,
+        187,
+        92
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "newAdmin",
+          "type": "pubkey"
         }
       ]
     },
@@ -1109,6 +1341,63 @@ export type Poolx = {
       ]
     },
     {
+      "name": "updateMerchant",
+      "discriminator": [
+        192,
+        114,
+        143,
+        220,
+        199,
+        50,
+        234,
+        165
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "signer": true,
+          "relations": [
+            "profile"
+          ]
+        },
+        {
+          "name": "profile",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  101,
+                  114,
+                  99,
+                  104,
+                  97,
+                  110,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "authority"
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "details",
+          "type": {
+            "defined": {
+              "name": "merchantDetails"
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "withdraw",
       "discriminator": [
         183,
@@ -1248,6 +1537,19 @@ export type Poolx = {
       ]
     },
     {
+      "name": "merchantProfile",
+      "discriminator": [
+        214,
+        174,
+        80,
+        227,
+        36,
+        117,
+        206,
+        75
+      ]
+    },
+    {
       "name": "position",
       "discriminator": [
         170,
@@ -1325,6 +1627,32 @@ export type Poolx = {
         170,
         246,
         68
+      ]
+    },
+    {
+      "name": "merchantReviewed",
+      "discriminator": [
+        247,
+        236,
+        213,
+        219,
+        58,
+        219,
+        97,
+        182
+      ]
+    },
+    {
+      "name": "merchantSubmitted",
+      "discriminator": [
+        174,
+        97,
+        254,
+        3,
+        217,
+        82,
+        137,
+        206
       ]
     },
     {
@@ -1485,6 +1813,41 @@ export type Poolx = {
       "code": 6020,
       "name": "unauthorized",
       "msg": "Only the protocol admin can do this"
+    },
+    {
+      "code": 6021,
+      "name": "invalidProfile",
+      "msg": "Merchant details are missing or too long"
+    },
+    {
+      "code": 6022,
+      "name": "invalidCountry",
+      "msg": "Country must be a two-letter code like NG"
+    },
+    {
+      "code": 6023,
+      "name": "merchantNotVerified",
+      "msg": "Merchant profile is not verified"
+    },
+    {
+      "code": 6024,
+      "name": "merchantSuspended",
+      "msg": "Merchant profile is suspended"
+    },
+    {
+      "code": 6025,
+      "name": "invalidReview",
+      "msg": "A review must set Verified, Rejected or Suspended"
+    },
+    {
+      "code": 6026,
+      "name": "noteTooLong",
+      "msg": "Review note is too long"
+    },
+    {
+      "code": 6027,
+      "name": "noTradesReported",
+      "msg": "A profitable cycle must report at least one trade"
     }
   ],
   "types": [
@@ -1644,6 +2007,18 @@ export type Poolx = {
             "type": "u64"
           },
           {
+            "name": "trades",
+            "docs": [
+              "The merchant's report of what the capital did this cycle: completed P2P trades and",
+              "USDC volume traded. Self-reported today; exchange attestations confirm it later."
+            ],
+            "type": "u32"
+          },
+          {
+            "name": "volume",
+            "type": "u64"
+          },
+          {
             "name": "recovered",
             "docs": [
               "Bond recovered on liquidation."
@@ -1754,6 +2129,216 @@ export type Poolx = {
       }
     },
     {
+      "name": "merchantDetails",
+      "docs": [
+        "Fields a merchant submits when registering or updating their profile."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "displayName",
+            "type": "string"
+          },
+          {
+            "name": "exchange",
+            "type": "string"
+          },
+          {
+            "name": "exchangeHandle",
+            "type": "string"
+          },
+          {
+            "name": "country",
+            "type": "string"
+          },
+          {
+            "name": "monthlyVolume",
+            "type": "u64"
+          },
+          {
+            "name": "yearsTrading",
+            "type": "u8"
+          },
+          {
+            "name": "docsHash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "merchantProfile",
+      "docs": [
+        "Who a merchant is and whether PoolX has checked them. Identity documents are reviewed",
+        "off-chain; only their SHA-256 fingerprint is stored here, so nothing personal is on-chain."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "displayName",
+            "type": "string"
+          },
+          {
+            "name": "exchange",
+            "docs": [
+              "Where they trade, e.g. \"Bybit\" or \"OKX\"."
+            ],
+            "type": "string"
+          },
+          {
+            "name": "exchangeHandle",
+            "docs": [
+              "Their public merchant name or ID on that exchange."
+            ],
+            "type": "string"
+          },
+          {
+            "name": "country",
+            "docs": [
+              "ISO 3166 two-letter country code."
+            ],
+            "type": "string"
+          },
+          {
+            "name": "monthlyVolume",
+            "docs": [
+              "Self-declared P2P volume per month, USDC base units. Checked during review."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "yearsTrading",
+            "type": "u8"
+          },
+          {
+            "name": "docsHash",
+            "docs": [
+              "SHA-256 of the verification documents the merchant submitted off-chain."
+            ],
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "type": {
+              "defined": {
+                "name": "merchantStatus"
+              }
+            }
+          },
+          {
+            "name": "submittedAt",
+            "type": "i64"
+          },
+          {
+            "name": "reviewedAt",
+            "type": "i64"
+          },
+          {
+            "name": "reviewer",
+            "type": "pubkey"
+          },
+          {
+            "name": "reviewNote",
+            "docs": [
+              "Reviewer's reason, shown to the merchant (e.g. why a profile was rejected)."
+            ],
+            "type": "string"
+          },
+          {
+            "name": "vault",
+            "docs": [
+              "The merchant's vault once opened; default until then."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "merchantReviewed",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "profile",
+            "type": "pubkey"
+          },
+          {
+            "name": "status",
+            "type": {
+              "defined": {
+                "name": "merchantStatus"
+              }
+            }
+          },
+          {
+            "name": "reviewer",
+            "type": "pubkey"
+          }
+        ]
+      }
+    },
+    {
+      "name": "merchantStatus",
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "pending"
+          },
+          {
+            "name": "verified"
+          },
+          {
+            "name": "rejected"
+          },
+          {
+            "name": "suspended"
+          }
+        ]
+      }
+    },
+    {
+      "name": "merchantSubmitted",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "profile",
+            "type": "pubkey"
+          },
+          {
+            "name": "authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "resubmission",
+            "type": "bool"
+          }
+        ]
+      }
+    },
+    {
       "name": "position",
       "docs": [
         "One backer's running totals in one vault, so earnings can be shown from on-chain state."
@@ -1818,6 +2403,14 @@ export type Poolx = {
             "type": "u64"
           },
           {
+            "name": "trades",
+            "type": "u32"
+          },
+          {
+            "name": "volume",
+            "type": "u64"
+          },
+          {
             "name": "onTime",
             "type": "bool"
           },
@@ -1857,6 +2450,25 @@ export type Poolx = {
       }
     },
     {
+      "name": "tradeReport",
+      "docs": [
+        "What the merchant reports about a cycle when repaying."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "trades",
+            "type": "u32"
+          },
+          {
+            "name": "volume",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
       "name": "vault",
       "docs": [
         "One merchant's liquidity vault. Backers hold its share token; the merchant's bond sits",
@@ -1867,6 +2479,13 @@ export type Poolx = {
         "fields": [
           {
             "name": "merchant",
+            "type": "pubkey"
+          },
+          {
+            "name": "profile",
+            "docs": [
+              "The merchant's verified profile. Draws stop if it loses its verification."
+            ],
             "type": "pubkey"
           },
           {
@@ -1952,6 +2571,17 @@ export type Poolx = {
           },
           {
             "name": "totalLosses",
+            "type": "u64"
+          },
+          {
+            "name": "totalTrades",
+            "docs": [
+              "Trading activity the merchant reported across all repaid cycles."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "totalVolume",
             "type": "u64"
           },
           {
@@ -2094,6 +2724,11 @@ export type Poolx = {
       "name": "drawSeed",
       "type": "bytes",
       "value": "[100, 114, 97, 119]"
+    },
+    {
+      "name": "merchantSeed",
+      "type": "bytes",
+      "value": "[109, 101, 114, 99, 104, 97, 110, 116]"
     },
     {
       "name": "positionSeed",

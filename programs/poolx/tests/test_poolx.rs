@@ -158,7 +158,79 @@ fn usdc_ata(env: &Env, owner: &Pubkey) -> Pubkey {
     get_associated_token_address(owner, &env.mint)
 }
 
-fn create_vault(env: &mut Env, merchant: &Keypair, bond: u64, fee_bps: u16, term: i64) -> VaultKeys {
+fn profile_key(authority: &Pubkey) -> Pubkey {
+    pda(&[MERCHANT_SEED, authority.as_ref()])
+}
+
+fn details(handle: &str) -> MerchantDetails {
+    MerchantDetails {
+        display_name: "Lagos Desk".to_string(),
+        exchange: "Bybit".to_string(),
+        exchange_handle: handle.to_string(),
+        country: "NG".to_string(),
+        monthly_volume: 250_000 * USDC,
+        years_trading: 3,
+        docs_hash: [7u8; 32],
+    }
+}
+
+fn register(env: &mut Env, merchant: &Keypair, d: MerchantDetails) -> Result<(), String> {
+    send(
+        &mut env.svm,
+        ix(
+            poolx::accounts::RegisterMerchant {
+                authority: merchant.pubkey(),
+                profile: profile_key(&merchant.pubkey()),
+                system_program: system_program::ID,
+            },
+            poolx::instruction::RegisterMerchant { details: d },
+        ),
+        merchant,
+        &[],
+    )
+}
+
+fn update_profile(env: &mut Env, merchant: &Keypair, d: MerchantDetails) -> Result<(), String> {
+    send(
+        &mut env.svm,
+        ix(
+            poolx::accounts::UpdateMerchant {
+                authority: merchant.pubkey(),
+                profile: profile_key(&merchant.pubkey()),
+            },
+            poolx::instruction::UpdateMerchant { details: d },
+        ),
+        merchant,
+        &[],
+    )
+}
+
+fn review_as(env: &mut Env, reviewer: &Keypair, merchant: &Pubkey, status: MerchantStatus, note: &str) -> Result<(), String> {
+    send(
+        &mut env.svm,
+        ix(
+            poolx::accounts::ReviewMerchant {
+                admin: reviewer.pubkey(),
+                config: env.config,
+                profile: profile_key(merchant),
+            },
+            poolx::instruction::ReviewMerchant { status, note: note.to_string() },
+        ),
+        reviewer,
+        &[],
+    )
+}
+
+fn review(env: &mut Env, merchant: &Pubkey, status: MerchantStatus) -> Result<(), String> {
+    let admin = env.admin.insecure_clone();
+    review_as(env, &admin, merchant, status, "")
+}
+
+fn read_profile(svm: &LiteSVM, merchant: &Pubkey) -> MerchantProfile {
+    read(svm, &profile_key(merchant))
+}
+
+fn try_create_vault(env: &mut Env, merchant: &Keypair, bond: u64, fee_bps: u16, term: i64) -> Result<VaultKeys, String> {
     let k = vault_keys(&merchant.pubkey());
     let merchant_usdc = usdc_ata(env, &merchant.pubkey());
     send(
@@ -167,6 +239,7 @@ fn create_vault(env: &mut Env, merchant: &Keypair, bond: u64, fee_bps: u16, term
             poolx::accounts::CreateVault {
                 merchant: merchant.pubkey(),
                 config: env.config,
+                profile: profile_key(&merchant.pubkey()),
                 vault: k.vault,
                 share_mint: k.share_mint,
                 reserve: k.reserve,
@@ -185,9 +258,17 @@ fn create_vault(env: &mut Env, merchant: &Keypair, bond: u64, fee_bps: u16, term
         ),
         merchant,
         &[],
-    )
-    .expect("create_vault");
-    k
+    )?;
+    Ok(k)
+}
+
+/// Register, get verified, and open a vault: the normal onboarding path.
+fn create_vault(env: &mut Env, merchant: &Keypair, bond: u64, fee_bps: u16, term: i64) -> VaultKeys {
+    if env.svm.get_account(&profile_key(&merchant.pubkey())).is_none() {
+        register(env, merchant, details("lagos_desk")).expect("register");
+        review(env, &merchant.pubkey(), MerchantStatus::Verified).expect("verify");
+    }
+    try_create_vault(env, merchant, bond, fee_bps, term).expect("create_vault")
 }
 
 fn deposit(env: &mut Env, backer: &Keypair, k: &VaultKeys, amount: u64) -> Result<(), String> {
@@ -247,6 +328,7 @@ fn draw_to(env: &mut Env, merchant: &Keypair, k: &VaultKeys, amount: u64, payout
             poolx::accounts::DrawCapital {
                 merchant: merchant.pubkey(),
                 vault: k.vault,
+                profile: profile_key(&merchant.pubkey()),
                 draw: draw_key(&k.vault, index),
                 reserve: k.reserve,
                 payout,
@@ -266,6 +348,10 @@ fn draw(env: &mut Env, merchant: &Keypair, k: &VaultKeys, amount: u64) -> Result
 }
 
 fn repay(env: &mut Env, merchant: &Keypair, k: &VaultKeys, gross: u64) -> Result<(), String> {
+    repay_with(env, merchant, k, gross, TradeReport { trades: 12, volume: 0 })
+}
+
+fn repay_with(env: &mut Env, merchant: &Keypair, k: &VaultKeys, gross: u64, report: TradeReport) -> Result<(), String> {
     let index = read_vault(&env.svm, &k.vault).draw_count - 1;
     let merchant_usdc = usdc_ata(env, &merchant.pubkey());
     send(
@@ -282,7 +368,7 @@ fn repay(env: &mut Env, merchant: &Keypair, k: &VaultKeys, gross: u64) -> Result
                 merchant_usdc,
                 token_program: anchor_spl::token::ID,
             },
-            poolx::instruction::Repay { gross_returned: gross },
+            poolx::instruction::Repay { gross_returned: gross, report },
         ),
         merchant,
         &[],
@@ -494,4 +580,106 @@ fn faucet_is_capped_and_admin_can_disable_it() {
     )
     .unwrap();
     assert!(faucet(&mut env, &user, 1).is_err());
+}
+
+#[test]
+fn vault_needs_a_verified_profile() {
+    let mut env = setup(60);
+    let merchant = new_user(&mut env, 10_000 * USDC);
+
+    // No profile at all.
+    assert!(try_create_vault(&mut env, &merchant, 1_000 * USDC, 3_000, 3_600).is_err());
+
+    // Bad details are refused up front.
+    let mut bad = details("desk");
+    bad.country = "ng".to_string();
+    assert!(register(&mut env, &merchant, bad).is_err(), "lower-case country");
+    let mut bad = details("desk");
+    bad.docs_hash = [0u8; 32];
+    assert!(register(&mut env, &merchant, bad).is_err(), "missing documents");
+
+    register(&mut env, &merchant, details("desk")).unwrap();
+    let p = read_profile(&env.svm, &merchant.pubkey());
+    assert_eq!(p.status, MerchantStatus::Pending);
+    assert_eq!(p.exchange, "Bybit");
+    assert!(try_create_vault(&mut env, &merchant, 1_000 * USDC, 3_000, 3_600).is_err(), "still pending");
+
+    // Only the admin reviews, and a review can't set Pending.
+    let stranger = new_user(&mut env, 0);
+    assert!(review_as(&mut env, &stranger, &merchant.pubkey(), MerchantStatus::Verified, "").is_err());
+    assert!(review(&mut env, &merchant.pubkey(), MerchantStatus::Pending).is_err());
+
+    review(&mut env, &merchant.pubkey(), MerchantStatus::Verified).unwrap();
+    let k = try_create_vault(&mut env, &merchant, 1_000 * USDC, 3_000, 3_600).unwrap();
+    let p = read_profile(&env.svm, &merchant.pubkey());
+    assert_eq!(p.vault, k.vault);
+    assert_eq!(read_vault(&env.svm, &k.vault).profile, profile_key(&merchant.pubkey()));
+}
+
+#[test]
+fn rejected_merchant_can_fix_and_resubmit() {
+    let mut env = setup(60);
+    let merchant = new_user(&mut env, 10_000 * USDC);
+    register(&mut env, &merchant, details("desk")).unwrap();
+    let admin = env.admin.insecure_clone();
+    review_as(&mut env, &admin, &merchant.pubkey(), MerchantStatus::Rejected, "Handle not found on Bybit").unwrap();
+    let p = read_profile(&env.svm, &merchant.pubkey());
+    assert_eq!(p.status, MerchantStatus::Rejected);
+    assert_eq!(p.review_note, "Handle not found on Bybit");
+    assert!(try_create_vault(&mut env, &merchant, 1_000 * USDC, 3_000, 3_600).is_err());
+
+    update_profile(&mut env, &merchant, details("desk_ng")).unwrap();
+    let p = read_profile(&env.svm, &merchant.pubkey());
+    assert_eq!(p.status, MerchantStatus::Pending);
+    assert_eq!(p.review_note, "");
+    review(&mut env, &merchant.pubkey(), MerchantStatus::Verified).unwrap();
+    try_create_vault(&mut env, &merchant, 1_000 * USDC, 3_000, 3_600).unwrap();
+}
+
+#[test]
+fn editing_or_suspension_stops_new_draws() {
+    let mut env = setup(60);
+    let merchant = new_user(&mut env, 10_000 * USDC);
+    let a = new_user(&mut env, 10_000 * USDC);
+    let k = create_vault(&mut env, &merchant, 1_000 * USDC, 3_000, 3_600);
+    deposit(&mut env, &a, &k, 9_000 * USDC).unwrap();
+
+    // Swapping the exchange account sends the profile back to review: no draws meanwhile.
+    update_profile(&mut env, &merchant, details("someone_else")).unwrap();
+    assert!(draw(&mut env, &merchant, &k, 1_000 * USDC).is_err());
+    review(&mut env, &merchant.pubkey(), MerchantStatus::Verified).unwrap();
+    draw(&mut env, &merchant, &k, 1_000 * USDC).unwrap();
+
+    // Suspended mid-cycle: the open draw can still be repaid, but nothing new goes out.
+    review(&mut env, &merchant.pubkey(), MerchantStatus::Suspended).unwrap();
+    repay(&mut env, &merchant, &k, 1_050 * USDC).unwrap();
+    assert!(draw(&mut env, &merchant, &k, 1_000 * USDC).is_err());
+    assert!(update_profile(&mut env, &merchant, details("desk")).is_err(), "can't edit out of a suspension");
+}
+
+#[test]
+fn repayment_records_the_trade_report() {
+    let mut env = setup(60);
+    let merchant = new_user(&mut env, 10_000 * USDC);
+    let a = new_user(&mut env, 10_000 * USDC);
+    let k = create_vault(&mut env, &merchant, 1_000 * USDC, 3_000, 3_600);
+    deposit(&mut env, &a, &k, 9_000 * USDC).unwrap();
+    draw(&mut env, &merchant, &k, 3_000 * USDC).unwrap();
+
+    // Profit with no trades behind it is refused.
+    let none = TradeReport { trades: 0, volume: 0 };
+    assert!(repay_with(&mut env, &merchant, &k, 3_100 * USDC, none).is_err());
+
+    let report = TradeReport { trades: 46, volume: 11_800 * USDC };
+    repay_with(&mut env, &merchant, &k, 3_100 * USDC, report).unwrap();
+    let d: Draw = read(&env.svm, &draw_key(&k.vault, 0));
+    assert_eq!(d.trades, 46);
+    assert_eq!(d.volume, 11_800 * USDC);
+    let v = read_vault(&env.svm, &k.vault);
+    assert_eq!(v.total_trades, 46);
+    assert_eq!(v.total_volume, 11_800 * USDC);
+
+    // Returning principal only (no profit) needs no trades.
+    draw(&mut env, &merchant, &k, 1_000 * USDC).unwrap();
+    repay_with(&mut env, &merchant, &k, 1_000 * USDC, none).unwrap();
 }

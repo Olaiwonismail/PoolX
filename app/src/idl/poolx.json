@@ -1,5 +1,5 @@
 {
-  "address": "Fb94Rmoinbqy4VMBnFbuQNKtJKPvT5RsRRSdemLSmCFy",
+  "address": "DYhBUjcLnnwyMQYxPh9EjnXPQRg96yVdDeAw2db9CGEc",
   "metadata": {
     "name": "poolx",
     "version": "0.1.0",
@@ -40,6 +40,34 @@
                   105,
                   103
                 ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "profile",
+          "docs": [
+            "Only merchants the risk team has verified can open a vault."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  101,
+                  114,
+                  99,
+                  104,
+                  97,
+                  110,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "merchant"
               }
             ]
           }
@@ -412,6 +440,16 @@
               }
             ]
           }
+        },
+        {
+          "name": "profile",
+          "docs": [
+            "A merchant whose verification was pulled (or who edited their details and is back in",
+            "review) cannot take new capital."
+          ],
+          "relations": [
+            "vault"
+          ]
         },
         {
           "name": "draw",
@@ -815,6 +853,65 @@
       "args": []
     },
     {
+      "name": "register_merchant",
+      "discriminator": [
+        238,
+        245,
+        77,
+        132,
+        161,
+        88,
+        216,
+        248
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "profile",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  101,
+                  114,
+                  99,
+                  104,
+                  97,
+                  110,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "authority"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "details",
+          "type": {
+            "defined": {
+              "name": "MerchantDetails"
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "repay",
       "discriminator": [
         234,
@@ -914,6 +1011,141 @@
         {
           "name": "gross_returned",
           "type": "u64"
+        },
+        {
+          "name": "report",
+          "type": {
+            "defined": {
+              "name": "TradeReport"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "review_merchant",
+      "discriminator": [
+        119,
+        123,
+        83,
+        89,
+        25,
+        82,
+        40,
+        193
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "profile",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  101,
+                  114,
+                  99,
+                  104,
+                  97,
+                  110,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "profile.authority",
+                "account": "MerchantProfile"
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "status",
+          "type": {
+            "defined": {
+              "name": "MerchantStatus"
+            }
+          }
+        },
+        {
+          "name": "note",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "set_admin",
+      "discriminator": [
+        251,
+        163,
+        0,
+        52,
+        91,
+        194,
+        187,
+        92
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "new_admin",
+          "type": "pubkey"
         }
       ]
     },
@@ -1103,6 +1335,63 @@
       ]
     },
     {
+      "name": "update_merchant",
+      "discriminator": [
+        192,
+        114,
+        143,
+        220,
+        199,
+        50,
+        234,
+        165
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "signer": true,
+          "relations": [
+            "profile"
+          ]
+        },
+        {
+          "name": "profile",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  101,
+                  114,
+                  99,
+                  104,
+                  97,
+                  110,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "authority"
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "details",
+          "type": {
+            "defined": {
+              "name": "MerchantDetails"
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "withdraw",
       "discriminator": [
         183,
@@ -1242,6 +1531,19 @@
       ]
     },
     {
+      "name": "MerchantProfile",
+      "discriminator": [
+        214,
+        174,
+        80,
+        227,
+        36,
+        117,
+        206,
+        75
+      ]
+    },
+    {
       "name": "Position",
       "discriminator": [
         170,
@@ -1319,6 +1621,32 @@
         170,
         246,
         68
+      ]
+    },
+    {
+      "name": "MerchantReviewed",
+      "discriminator": [
+        247,
+        236,
+        213,
+        219,
+        58,
+        219,
+        97,
+        182
+      ]
+    },
+    {
+      "name": "MerchantSubmitted",
+      "discriminator": [
+        174,
+        97,
+        254,
+        3,
+        217,
+        82,
+        137,
+        206
       ]
     },
     {
@@ -1479,6 +1807,41 @@
       "code": 6020,
       "name": "Unauthorized",
       "msg": "Only the protocol admin can do this"
+    },
+    {
+      "code": 6021,
+      "name": "InvalidProfile",
+      "msg": "Merchant details are missing or too long"
+    },
+    {
+      "code": 6022,
+      "name": "InvalidCountry",
+      "msg": "Country must be a two-letter code like NG"
+    },
+    {
+      "code": 6023,
+      "name": "MerchantNotVerified",
+      "msg": "Merchant profile is not verified"
+    },
+    {
+      "code": 6024,
+      "name": "MerchantSuspended",
+      "msg": "Merchant profile is suspended"
+    },
+    {
+      "code": 6025,
+      "name": "InvalidReview",
+      "msg": "A review must set Verified, Rejected or Suspended"
+    },
+    {
+      "code": 6026,
+      "name": "NoteTooLong",
+      "msg": "Review note is too long"
+    },
+    {
+      "code": 6027,
+      "name": "NoTradesReported",
+      "msg": "A profitable cycle must report at least one trade"
     }
   ],
   "types": [
@@ -1638,6 +2001,18 @@
             "type": "u64"
           },
           {
+            "name": "trades",
+            "docs": [
+              "The merchant's report of what the capital did this cycle: completed P2P trades and",
+              "USDC volume traded. Self-reported today; exchange attestations confirm it later."
+            ],
+            "type": "u32"
+          },
+          {
+            "name": "volume",
+            "type": "u64"
+          },
+          {
             "name": "recovered",
             "docs": [
               "Bond recovered on liquidation."
@@ -1748,6 +2123,216 @@
       }
     },
     {
+      "name": "MerchantDetails",
+      "docs": [
+        "Fields a merchant submits when registering or updating their profile."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "display_name",
+            "type": "string"
+          },
+          {
+            "name": "exchange",
+            "type": "string"
+          },
+          {
+            "name": "exchange_handle",
+            "type": "string"
+          },
+          {
+            "name": "country",
+            "type": "string"
+          },
+          {
+            "name": "monthly_volume",
+            "type": "u64"
+          },
+          {
+            "name": "years_trading",
+            "type": "u8"
+          },
+          {
+            "name": "docs_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "MerchantProfile",
+      "docs": [
+        "Who a merchant is and whether PoolX has checked them. Identity documents are reviewed",
+        "off-chain; only their SHA-256 fingerprint is stored here, so nothing personal is on-chain."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "display_name",
+            "type": "string"
+          },
+          {
+            "name": "exchange",
+            "docs": [
+              "Where they trade, e.g. \"Bybit\" or \"OKX\"."
+            ],
+            "type": "string"
+          },
+          {
+            "name": "exchange_handle",
+            "docs": [
+              "Their public merchant name or ID on that exchange."
+            ],
+            "type": "string"
+          },
+          {
+            "name": "country",
+            "docs": [
+              "ISO 3166 two-letter country code."
+            ],
+            "type": "string"
+          },
+          {
+            "name": "monthly_volume",
+            "docs": [
+              "Self-declared P2P volume per month, USDC base units. Checked during review."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "years_trading",
+            "type": "u8"
+          },
+          {
+            "name": "docs_hash",
+            "docs": [
+              "SHA-256 of the verification documents the merchant submitted off-chain."
+            ],
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "type": {
+              "defined": {
+                "name": "MerchantStatus"
+              }
+            }
+          },
+          {
+            "name": "submitted_at",
+            "type": "i64"
+          },
+          {
+            "name": "reviewed_at",
+            "type": "i64"
+          },
+          {
+            "name": "reviewer",
+            "type": "pubkey"
+          },
+          {
+            "name": "review_note",
+            "docs": [
+              "Reviewer's reason, shown to the merchant (e.g. why a profile was rejected)."
+            ],
+            "type": "string"
+          },
+          {
+            "name": "vault",
+            "docs": [
+              "The merchant's vault once opened; default until then."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MerchantReviewed",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "profile",
+            "type": "pubkey"
+          },
+          {
+            "name": "status",
+            "type": {
+              "defined": {
+                "name": "MerchantStatus"
+              }
+            }
+          },
+          {
+            "name": "reviewer",
+            "type": "pubkey"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MerchantStatus",
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "Pending"
+          },
+          {
+            "name": "Verified"
+          },
+          {
+            "name": "Rejected"
+          },
+          {
+            "name": "Suspended"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MerchantSubmitted",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "profile",
+            "type": "pubkey"
+          },
+          {
+            "name": "authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "resubmission",
+            "type": "bool"
+          }
+        ]
+      }
+    },
+    {
       "name": "Position",
       "docs": [
         "One backer's running totals in one vault, so earnings can be shown from on-chain state."
@@ -1812,6 +2397,14 @@
             "type": "u64"
           },
           {
+            "name": "trades",
+            "type": "u32"
+          },
+          {
+            "name": "volume",
+            "type": "u64"
+          },
+          {
             "name": "on_time",
             "type": "bool"
           },
@@ -1851,6 +2444,25 @@
       }
     },
     {
+      "name": "TradeReport",
+      "docs": [
+        "What the merchant reports about a cycle when repaying."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "trades",
+            "type": "u32"
+          },
+          {
+            "name": "volume",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
       "name": "Vault",
       "docs": [
         "One merchant's liquidity vault. Backers hold its share token; the merchant's bond sits",
@@ -1861,6 +2473,13 @@
         "fields": [
           {
             "name": "merchant",
+            "type": "pubkey"
+          },
+          {
+            "name": "profile",
+            "docs": [
+              "The merchant's verified profile. Draws stop if it loses its verification."
+            ],
             "type": "pubkey"
           },
           {
@@ -1946,6 +2565,17 @@
           },
           {
             "name": "total_losses",
+            "type": "u64"
+          },
+          {
+            "name": "total_trades",
+            "docs": [
+              "Trading activity the merchant reported across all repaid cycles."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "total_volume",
             "type": "u64"
           },
           {
@@ -2088,6 +2718,11 @@
       "name": "DRAW_SEED",
       "type": "bytes",
       "value": "[100, 114, 97, 119]"
+    },
+    {
+      "name": "MERCHANT_SEED",
+      "type": "bytes",
+      "value": "[109, 101, 114, 99, 104, 97, 110, 116]"
     },
     {
       "name": "POSITION_SEED",

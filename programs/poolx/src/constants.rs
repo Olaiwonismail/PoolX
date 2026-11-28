@@ -18,6 +18,8 @@ pub const BOND_SEED: &[u8] = b"bond";
 pub const DRAW_SEED: &[u8] = b"draw";
 #[constant]
 pub const POSITION_SEED: &[u8] = b"position";
+#[constant]
+pub const MERCHANT_SEED: &[u8] = b"merchant";
 
 /// Fixed-point scale for share prices stored on-chain (1.0 = 1_000_000_000).
 pub const PRICE_SCALE: u64 = 1_000_000_000;
@@ -42,6 +44,13 @@ pub const MAX_TERM_SECS: i64 = 90 * 86_400;
 pub const MAX_GRACE_SECS: i64 = 30 * 86_400;
 
 pub const MAX_NAME_LEN: usize = 32;
+
+// Merchant profile field limits (bytes).
+pub const MAX_DISPLAY_NAME_LEN: usize = 32;
+pub const MAX_EXCHANGE_LEN: usize = 16;
+pub const MAX_HANDLE_LEN: usize = 32;
+pub const COUNTRY_LEN: usize = 2;
+pub const MAX_NOTE_LEN: usize = 64;
 
 pub const MIN_TIER: u8 = 1;
 pub const MAX_TIER: u8 = 4;

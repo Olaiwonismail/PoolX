@@ -22,6 +22,7 @@ import {
   createAssociatedTokenAccountIdempotentInstruction,
   getAssociatedTokenAddressSync,
 } from '@solana/spl-token'
+import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
@@ -39,6 +40,7 @@ const config = pda([enc('config')])
 const mint = pda([enc('test_usdc')])
 const treasury = pda([enc('treasury')])
 const vaultOf = (m: PublicKey) => pda([enc('vault'), m.toBuffer()])
+const profileOf = (m: PublicKey) => pda([enc('merchant'), m.toBuffer()])
 const drawOf = (v: PublicKey, i: number) => {
   const le = Buffer.alloc(8)
   le.writeBigUInt64LE(BigInt(i))
@@ -130,9 +132,20 @@ async function ensureConfig() {
   console.log('config initialised')
 }
 
+interface ProfilePlan {
+  exchange: string
+  /** Made-up merchant handles, marked demo so they can't be mistaken for real desks. */
+  handle: string
+  country: string
+  /** Claimed monthly P2P volume, dollars. */
+  volume: number
+  years: number
+}
+
 interface VaultPlan {
   key: string
   name: string
+  profile: ProfilePlan
   bond: number
   feeBps: number
   termSecs: number
@@ -147,6 +160,7 @@ const PLANS: VaultPlan[] = [
   {
     key: 'merchant-lagos',
     name: 'Lagos Island Desk',
+    profile: { exchange: 'Bybit', handle: 'demo_lagos_island', country: 'NG', volume: 420_000, years: 4 },
     bond: 1_500,
     feeBps: 3000,
     termSecs: 7 * 86_400,
@@ -165,6 +179,7 @@ const PLANS: VaultPlan[] = [
   {
     key: 'merchant-enugu',
     name: 'Enugu P2P Desk',
+    profile: { exchange: 'OKX', handle: 'demo_coal_city', country: 'NG', volume: 160_000, years: 2 },
     bond: 800,
     feeBps: 2500,
     termSecs: 3 * 86_400,
@@ -177,6 +192,7 @@ const PLANS: VaultPlan[] = [
   {
     key: 'merchant-abuja',
     name: 'Abuja FX Desk',
+    profile: { exchange: 'Bybit', handle: 'demo_abuja_fx', country: 'NG', volume: 90_000, years: 1 },
     bond: 500,
     feeBps: 3500,
     termSecs: 120,
@@ -187,6 +203,7 @@ const PLANS: VaultPlan[] = [
   {
     key: 'merchant-yaba',
     name: 'Yaba Campus Desk',
+    profile: { exchange: 'Bybit', handle: 'demo_yaba_campus', country: 'NG', volume: 40_000, years: 1 },
     bond: 300,
     feeBps: 2000,
     termSecs: 86_400,
@@ -197,6 +214,7 @@ const PLANS: VaultPlan[] = [
     // Goes overdue in a minute; `node scripts/liquidate.ts` then shows a default end to end.
     key: 'merchant-ikeja',
     name: 'Ikeja Night Desk',
+    profile: { exchange: 'OKX', handle: 'demo_ikeja_night', country: 'NG', volume: 75_000, years: 2 },
     bond: 400,
     feeBps: 3000,
     termSecs: 60,
@@ -205,6 +223,55 @@ const PLANS: VaultPlan[] = [
     openDraw: 1_200,
   },
 ]
+
+/** Merchants who registered but have no vault: one waiting for review, one turned down. */
+const APPLICANTS: { key: string; name: string; profile: ProfilePlan; review?: [string, string] }[] = [
+  {
+    key: 'merchant-surulere',
+    name: 'Surulere Market Desk',
+    profile: { exchange: 'Bybit', handle: 'demo_surulere_mkt', country: 'NG', volume: 120_000, years: 3 },
+  },
+  {
+    key: 'merchant-kumasi',
+    name: 'Kumasi Cedi Desk',
+    profile: { exchange: 'OKX', handle: 'demo_kumasi_cedi', country: 'GH', volume: 60_000, years: 1 },
+    review: ['rejected', 'Merchant ID not found on OKX'],
+  },
+]
+
+async function ensureProfile(kp: Keypair, key: string, name: string, pr: ProfilePlan, review?: [string, string]) {
+  const p = programFor(kp)
+  const profile = profileOf(kp.publicKey)
+  const existing = await p.account.merchantProfile.fetchNullable(profile)
+  if (!existing) {
+    await retry('register', () =>
+      p.methods
+        .registerMerchant({
+          displayName: name,
+          exchange: pr.exchange,
+          exchangeHandle: pr.handle,
+          country: pr.country,
+          monthlyVolume: new BN(pr.volume * USDC),
+          yearsTrading: pr.years,
+          // Stand-in for the fingerprint of real KYC documents.
+          docsHash: Array.from(createHash('sha256').update(`poolx-demo-docs:${key}`).digest()),
+        })
+        .accountsPartial({ authority: kp.publicKey, profile, systemProgram: SystemProgram.programId })
+        .rpc(),
+    )
+    console.log(`  registered profile (${pr.exchange} ${pr.handle})`)
+  }
+  if (!review) return
+  const [status, note] = review
+  if (existing && status in existing.status) return
+  await retry('review', () =>
+    programFor(admin)
+      .methods.reviewMerchant({ [status]: {} } as never, note)
+      .accountsPartial({ admin: admin.publicKey, config, profile })
+      .rpc(),
+  )
+  console.log(`  reviewed: ${status}`)
+}
 
 async function vaultAccounts(merchant: Keypair) {
   const vault = vaultOf(merchant.publicKey)
@@ -224,6 +291,7 @@ async function runPlan(plan: VaultPlan) {
     return
   }
 
+  await ensureProfile(merchant, plan.key, plan.name, plan.profile, ['verified', 'Exchange account and ID checked'])
   const profit = plan.cycles.reduce((s, [a, b]) => s + (b - a), 0)
   await faucet(merchant, plan.bond + profit + 50)
 
@@ -233,6 +301,7 @@ async function runPlan(plan: VaultPlan) {
       .accountsPartial({
         merchant: merchant.publicKey,
         config,
+        profile: profileOf(merchant.publicKey),
         vault,
         shareMint: pda([enc('shares'), vault.toBuffer()]),
         reserve: pda([enc('reserve'), vault.toBuffer()]),
@@ -283,6 +352,7 @@ async function runPlan(plan: VaultPlan) {
         .accountsPartial({
           merchant: merchant.publicKey,
           vault,
+          profile: profileOf(merchant.publicKey),
           draw: drawOf(vault, v.drawCount.toNumber()),
           reserve: v.reserve,
           payout: v.payout,
@@ -296,9 +366,12 @@ async function runPlan(plan: VaultPlan) {
   for (const [principal, gross] of plan.cycles) {
     await doDraw(principal)
     const { v } = await vaultAccounts(merchant)
+    // Capital turns over a few times a cycle; average order around $210.
+    const volume = Math.round(principal * 2.6)
+    const report = { trades: Math.round(volume / 210), volume: new BN(volume * USDC) }
     await retry('repay', () =>
       mp.methods
-        .repay(new BN(gross * USDC))
+        .repay(new BN(gross * USDC), report)
         .accountsPartial({
           merchant: merchant.publicKey,
           config,
@@ -328,6 +401,13 @@ async function main() {
   for (const plan of PLANS) {
     if (only && plan.key !== only) continue
     await runPlan(plan)
+  }
+  for (const a of APPLICANTS) {
+    if (only && a.key !== only) continue
+    console.log(`\n== ${a.name} (applicant)`)
+    const kp = demoKey(a.key)
+    await fundSol(kp.publicKey, 0.02)
+    await ensureProfile(kp, a.key, a.name, a.profile, a.review)
   }
   console.log(`\ndone · admin balance ${(await conn.getBalance(admin.publicKey)) / LAMPORTS_PER_SOL} SOL`)
 }
