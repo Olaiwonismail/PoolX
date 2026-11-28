@@ -1,0 +1,20 @@
+# Rust / Anchor
+target/
+**/*.rs.bk
+.anchor/
+test-ledger/
+
+# Keypairs are secrets
+*-keypair.json
+id.json
+
+# Node
+node_modules/
+dist/
+.env
+.env.local
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
