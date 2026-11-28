@@ -91,7 +91,6 @@ export function PriceChart({ points }: { points: PricePoint[] }) {
         <span>
           <i style={{ background: 'var(--down)' }} /> Liquidated
         </span>
-        <span className="muted">Numbers are draw cycles. Dashed line = 1.0000, the starting price.</span>
       </figcaption>
     </figure>
   )

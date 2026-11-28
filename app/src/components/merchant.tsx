@@ -90,7 +90,7 @@ export function ProfileForm(props: {
         <div className="input-wrap">
           <input id="pname" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Surulere P2P Desk" maxLength={40} />
         </div>
-        {errors.name ? <span className="hint hint-error">{errors.name}</span> : <span className="hint">What backers see on the vault board.</span>}
+        {errors.name && <span className="hint hint-error">{errors.name}</span>}
       </div>
 
       <div className="form-pair">
@@ -157,11 +157,7 @@ export function ProfileForm(props: {
           <input id="pvolume" inputMode="decimal" value={volume} onChange={(e) => setVolume(e.target.value)} placeholder="0" />
           <span className="unit">USDC</span>
         </div>
-        {errors.volume ? (
-          <span className="hint hint-error">{errors.volume}</span>
-        ) : (
-          <span className="hint">The risk team checks this against your exchange history.</span>
-        )}
+        {errors.volume && <span className="hint hint-error">{errors.volume}</span>}
       </div>
 
       <div className="field">
@@ -188,11 +184,7 @@ export function ProfileForm(props: {
                   : 'Documents on file'
                 : 'Choose files'}
           </span>
-          <span className="hint">
-            ID, proof of address, and a screenshot of your exchange merchant profile. The files stay on your device: PoolX
-            stores only their SHA-256 fingerprint on-chain, and the risk team checks the files you send them against it.
-          </span>
-          {docs && <code className="fingerprint">{fingerprint(docs.hash).slice(0, 32)}…</code>}
+          <span className="hint">ID and a screenshot of your exchange merchant profile. Files stay on your device; only their fingerprint goes on-chain.</span>
         </label>
       </div>
 
@@ -230,12 +222,6 @@ export function ProfileFacts({ p }: { p: ProfileView }) {
   return (
     <dl className="kv">
       <div>
-        <dt>Status</dt>
-        <dd>
-          <MerchantTag status={p.status} />
-        </dd>
-      </div>
-      <div>
         <dt>Exchange</dt>
         <dd>
           {a.exchange} · {a.exchangeHandle}
@@ -256,18 +242,6 @@ export function ProfileFacts({ p }: { p: ProfileView }) {
       <div>
         <dt>Submitted</dt>
         <dd>{fmtDate(toNum(a.submittedAt))}</dd>
-      </div>
-      {toNum(a.reviewedAt) > 0 && (
-        <div>
-          <dt>Last reviewed</dt>
-          <dd>{fmtDate(toNum(a.reviewedAt))}</dd>
-        </div>
-      )}
-      <div>
-        <dt>Documents</dt>
-        <dd>
-          <code className="fingerprint">{fingerprint(a.docsHash).slice(0, 16)}…</code>
-        </dd>
       </div>
     </dl>
   )

@@ -7,9 +7,9 @@ import { createVault, draw, registerMerchant, repay, topUpBond, updateMerchant }
 import { drawTiming, fetchProfile, tierMultiple } from '../lib/data'
 import type { ProfileView, VaultView } from '../lib/data'
 import { vaultPda } from '../lib/program'
-import { AmountField, CapitalTape, FaucetButton, Skeleton, StatusTag, checkAmount } from '../components/ui'
+import { AmountField, FaucetButton, Skeleton, StatusTag, checkAmount } from '../components/ui'
 import { MerchantTag, ProfileFacts, ProfileForm } from '../components/merchant'
-import { fmtBps, fmtDate, fmtDuration, fmtPct, fmtPrice, fmtTerm, fmtUsd, parseUsd, toNum, UNIT } from '../lib/format'
+import { fmtDuration, fmtPct, fmtTerm, fmtUsd, parseUsd, toNum, UNIT } from '../lib/format'
 
 const TERMS: [number, string][] = [
   [120, '2 minutes (demo)'],
@@ -45,10 +45,7 @@ export function MerchantDesk() {
         <div className="page-head">
           <div>
             <h1>Merchant desk</h1>
-            <p className="lede">
-              Raise working capital for your P2P desk from backers. Register, get verified, post a bond, then draw inside
-              your credit limit and repay with profit.
-            </p>
+            <p className="lede">Raise working capital for your P2P desk from backers.</p>
           </div>
         </div>
         <div className="empty">
@@ -67,17 +64,10 @@ export function MerchantDesk() {
   return (
     <div className="page">
       <div className="page-head">
-        <div>
-          <h1>Merchant desk</h1>
-          <p className="lede">
-            {mine
-              ? 'Draw capital for your trades, repay it with profit, and grow your limit with an on-time record.'
-              : 'Raise working capital for your P2P desk from backers. Your bond stays locked; it is what backers rely on if a draw goes unpaid.'}
-          </p>
-        </div>
+        <h1>Merchant desk</h1>
         {mine && (
-          <Link className="btn btn-ghost" to={`/vault/${mine.address.toBase58()}`}>
-            View public vault page
+          <Link className="btn btn-ghost btn-sm" to={`/vault/${mine.address.toBase58()}`}>
+            Public vault page
           </Link>
         )}
       </div>
@@ -114,44 +104,17 @@ function Steps({ current }: { current: number }) {
   )
 }
 
-function ChecksPanel() {
-  return (
-    <div className="panel">
-      <h2>What the risk team checks</h2>
-      <dl className="kv">
-        <div>
-          <dt>Your exchange merchant account</dt>
-          <dd>exists and is yours</dd>
-        </div>
-        <div>
-          <dt>Volume and completion rate</dt>
-          <dd>match what you claim</dd>
-        </div>
-        <div>
-          <dt>ID documents</dt>
-          <dd>match the fingerprint</dd>
-        </div>
-        <div>
-          <dt>Merchant agreement</dt>
-          <dd>signed</dd>
-        </div>
-      </dl>
-      <p className="note" style={{ marginTop: 16 }}>
-        Only verified merchants can open a vault or draw capital. If you change your details later, draws pause until the
-        team reviews them again.
-      </p>
-    </div>
-  )
-}
-
 function Register() {
   const { program, refresh } = useChain()
   const { run } = useToast()
   const [busy, setBusy] = useState(false)
   return (
-    <div className="two-col">
+    <div className="narrow">
       <div className="panel">
         <h2>Register your desk</h2>
+        <p className="hint" style={{ marginBottom: 16 }}>
+          The PoolX risk team checks these details before you can open a vault.
+        </p>
         <ProfileForm
           submitLabel="Submit for review"
           busy={busy}
@@ -162,9 +125,6 @@ function Register() {
             if (sig) await refresh()
           }}
         />
-      </div>
-      <div>
-        <ChecksPanel />
       </div>
     </div>
   )
@@ -178,7 +138,7 @@ function InReview({ profile }: { profile: ProfileView }) {
   const isAdmin = !!config && !!program.provider.publicKey && config.admin.equals(program.provider.publicKey)
 
   return (
-    <div className="two-col">
+    <div className="narrow">
       <div className="panel">
         <div className="spread" style={{ marginBottom: 12 }}>
           <h2 style={{ margin: 0 }}>{profile.acc.displayName}</h2>
@@ -186,7 +146,7 @@ function InReview({ profile }: { profile: ProfileView }) {
         </div>
         {profile.status === 'pending' && (
           <p className="note" style={{ marginBottom: 16 }}>
-            Your profile is with the PoolX risk team. Once they verify it you can open your vault here.
+            The risk team is checking your details. Once verified, you can open your vault here.
             {isAdmin && (
               <>
                 {' '}
@@ -232,9 +192,6 @@ function InReview({ profile }: { profile: ProfileView }) {
           </div>
         )}
       </div>
-      <div>
-        <ChecksPanel />
-      </div>
     </div>
   )
 }
@@ -262,7 +219,7 @@ function CreateVault({ profile }: { profile: ProfileView }) {
   const protocolPct = (config?.protocolFeeBps ?? 1000) / 100
 
   return (
-    <div className="two-col">
+    <div className="narrow">
       <div className="panel">
         <div className="spread" style={{ marginBottom: 12 }}>
           <h2 style={{ margin: 0 }}>Open your vault</h2>
@@ -283,7 +240,7 @@ function CreateVault({ profile }: { profile: ProfileView }) {
             onChange={setBond}
             max={usdc ?? 0}
             error={b.error}
-            hint={`Wallet: ${fmtUsd(usdc ?? 0)} test USDC`}
+            hint={`Lets you draw up to ${fmtUsd(Number(b.units ?? BigInt(500 * UNIT)) * 3)} (3× bond) to start; on-time repayments raise it to 8×. Wallet: ${fmtUsd(usdc ?? 0)}.`}
           />
           <div className="field">
             <label htmlFor="fee">Your share of profit</label>
@@ -311,6 +268,10 @@ function CreateVault({ profile }: { profile: ProfileView }) {
                 ))}
               </select>
             </div>
+            <span className="hint">
+              Unpaid past this plus {fmtDuration(Number(config?.graceSecs ?? 120))} of grace, anyone can liquidate your bond to
+              backers.
+            </span>
           </div>
           <button
             className="btn btn-block"
@@ -342,37 +303,6 @@ function CreateVault({ profile }: { profile: ProfileView }) {
           )}
         </div>
       </div>
-      <div>
-        <div className="panel">
-          <h2>How your limit works</h2>
-          <dl className="kv">
-            <div>
-              <dt>Start at tier 1</dt>
-              <dd>draw up to 3× bond</dd>
-            </div>
-            <div>
-              <dt>With a {b.units ? fmtUsd(b.units) : '$500'} bond</dt>
-              <dd>{fmtUsd(Number(b.units ?? BigInt(500 * UNIT)) * 3)} at once</dd>
-            </div>
-            <div>
-              <dt>3 on-time repayments in a row</dt>
-              <dd>next tier</dd>
-            </div>
-            <div>
-              <dt>Tier 2 · 3 · 4</dt>
-              <dd>4× · 6× · 8× bond</dd>
-            </div>
-            <div>
-              <dt>A late repayment</dt>
-              <dd>drops one tier</dd>
-            </div>
-          </dl>
-          <p className="note" style={{ marginTop: 16 }}>
-            Draws can only be sent to the wallet you open the vault with. If a draw is unpaid past its due date plus{' '}
-            {fmtDuration(Number(config?.graceSecs ?? 120))} of grace, anyone can liquidate your bond to backers.
-          </p>
-        </div>
-      </div>
     </div>
   )
 }
@@ -385,25 +315,16 @@ function MyVault({ v, profile }: { v: VaultView; profile: ProfileView | null }) 
 
   return (
     <>
-      <div className="vault-head" style={{ marginBottom: 24 }}>
-        <div>
-          <h1>{v.acc.name}</h1>
-          <div className="vault-meta">
-            <span className="tier">Tier {v.acc.tier}</span>
-            {profile && <MerchantTag status={profile.status} />}
-            <span>Your fee {fmtBps(v.acc.operatorFeeBps)}</span>
-            <span>Term {fmtTerm(toNum(v.acc.termSecs))}</span>
-            <StatusTag v={v} />
-          </div>
-        </div>
-        <div className="quote">
-          <div className="quote-price">
-            {fmtPrice(v.price)}
-            <span className="quote-unit">USDC / share</span>
-          </div>
-          <div className="quote-chg muted">
-            {toNextTier === null ? 'Top tier' : `${toNextTier} on-time ${toNextTier === 1 ? 'repayment' : 'repayments'} to tier ${v.acc.tier + 1}`}
-          </div>
+      <div style={{ marginBottom: 24 }}>
+        <h2 className="desk-vault-name">{v.acc.name}</h2>
+        <div className="vault-meta">
+          <span>
+            Tier {v.acc.tier}
+            {toNextTier !== null && <span className="muted"> · {toNextTier} on time to tier {v.acc.tier + 1}</span>}
+          </span>
+          <span>{fmtUsd(v.nav)} from backers</span>
+          {profile && profile.status !== 'verified' && <MerchantTag status={profile.status} />}
+          <StatusTag v={v} />
         </div>
       </div>
 
@@ -419,18 +340,9 @@ function MyVault({ v, profile }: { v: VaultView; profile: ProfileView | null }) 
         </div>
       )}
 
-      <section className="section">
-        <h2 className="section-title">
-          Your vault <span className="aside">Pool {fmtUsd(v.nav)} from backers</span>
-        </h2>
-        <CapitalTape v={v} big />
-      </section>
-
-      <div className="two-col">
-        <div>{v.openDraw && timing ? <RepayPanel v={v} timing={timing} /> : <DrawPanel v={v} verified={verified} />}</div>
-        <div>
-          <BondPanel v={v} />
-        </div>
+      <div className="narrow">
+        {v.openDraw && timing ? <RepayPanel v={v} timing={timing} /> : <DrawPanel v={v} verified={verified} />}
+        <BondPanel v={v} />
       </div>
     </>
   )
@@ -488,7 +400,7 @@ function DrawPanel({ v, verified }: { v: VaultView; verified: boolean }) {
           <p className="note">No backer funds are idle yet. Share your vault page so backers can deposit.</p>
         ) : (
           <>
-            <AmountField id="draw" label="Amount to draw" value={amount} onChange={setAmount} max={available} error={c.error} hint={`Due back within ${fmtTerm(toNum(v.acc.termSecs))}, sent to your vault's payout wallet.`} />
+            <AmountField id="draw" label="Amount to draw" value={amount} onChange={setAmount} max={available} error={c.error} hint={`Due back within ${fmtTerm(toNum(v.acc.termSecs))}.`} />
             <button
               className="btn btn-block"
               disabled={!c.units || busy}
@@ -557,10 +469,6 @@ function RepayPanel({ v, timing }: { v: VaultView; timing: ReturnType<typeof dra
             <dd>{fmtUsd(principal)}</dd>
           </div>
           <div>
-            <dt>Drawn</dt>
-            <dd>{fmtDate(toNum(v.openDraw!.drawnAt))}</dd>
-          </div>
-          <div>
             <dt>{late ? 'Overdue by' : 'Due in'}</dt>
             <dd className={late ? 'down' : timing.state === 'dueSoon' ? '' : undefined} style={timing.state === 'dueSoon' ? { color: 'var(--due)' } : undefined}>
               {fmtDuration(Math.abs(timing.secsToDue))}
@@ -583,7 +491,7 @@ function RepayPanel({ v, timing }: { v: VaultView; timing: ReturnType<typeof dra
         />
 
         <fieldset className="report">
-          <legend>Trading report</legend>
+          <legend>What the capital did</legend>
           <div className="form-pair">
             <div className="field">
               <label htmlFor="trades">Completed P2P trades</label>
@@ -597,18 +505,13 @@ function RepayPanel({ v, timing }: { v: VaultView; timing: ReturnType<typeof dra
             <span className="hint hint-error">{tradesErr}</span>
           ) : (
             <span className="hint">
-              Recorded on this draw for backers to see
-              {spread !== null ? `: ${fmtPct(spread, false)} earned per dollar traded` : ''}.
+              Shown to backers{spread !== null ? ` · ${fmtPct(spread, false)} earned per dollar traded` : ''}.
             </span>
           )}
         </fieldset>
 
         {c.units && (
           <dl className="kv">
-            <div>
-              <dt>Profit this cycle</dt>
-              <dd className="up">{fmtUsd(profit)}</dd>
-            </div>
             <div>
               <dt>PoolX fee</dt>
               <dd>{fmtUsd(protocolFee)}</dd>
@@ -664,23 +567,18 @@ function BondPanel({ v }: { v: VaultView }) {
 
   return (
     <div className="panel">
-      <h2>Bond</h2>
-      <div className="stack">
-        <dl className="kv">
-          <div>
-            <dt>Locked</dt>
-            <dd>{fmtUsd(v.bondHeld)}</dd>
-          </div>
-          <div>
-            <dt>Credit limit</dt>
-            <dd>{fmtUsd(v.creditLimit)}</dd>
-          </div>
-        </dl>
-        {v.status !== 'defaulted' && (
-          <>
+      <div className="spread">
+        <span>
+          Bond locked <b>{fmtUsd(v.bondHeld)}</b>
+        </span>
+      </div>
+      {v.status !== 'defaulted' && (
+        <details className="disclose">
+          <summary>Add to bond</summary>
+          <div className="stack">
             <AmountField
               id="bondtop"
-              label="Add to bond"
+              label="Amount"
               value={amount}
               onChange={setAmount}
               max={usdc ?? 0}
@@ -702,10 +600,9 @@ function BondPanel({ v }: { v: VaultView }) {
             >
               {busy ? 'Confirming…' : 'Lock more bond'}
             </button>
-          </>
-        )}
-        <p className="hint">Bonds can't be withdrawn while backers are in the vault.</p>
-      </div>
+          </div>
+        </details>
+      )}
     </div>
   )
 }

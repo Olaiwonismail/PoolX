@@ -8,7 +8,7 @@ import { FaucetButton, Skeleton, StatusTag } from '../components/ui'
 import { fmtPct, fmtPrice, fmtUsd } from '../lib/format'
 
 export function Portfolio() {
-  const { program, canSign, vaults, version, usdc } = useChain()
+  const { program, canSign, vaults, version } = useChain()
   const { setVisible } = useWalletModal()
   const navigate = useNavigate()
   const [positions, setPositions] = useState<Position[] | null>(null)
@@ -52,10 +52,7 @@ export function Portfolio() {
   return (
     <div className="page">
       <div className="page-head">
-        <div>
-          <h1>Portfolio</h1>
-          <p className="lede">What your shares are worth now, and what they have earned since you deposited.</p>
-        </div>
+        <h1>Portfolio</h1>
       </div>
 
       <div className="summary">
@@ -72,9 +69,6 @@ export function Portfolio() {
                 {fmtUsd(Math.abs(gain))}
               </b>{' '}
               earned
-            </span>
-            <span>
-              <b>{fmtUsd(usdc ?? 0)}</b> test USDC in wallet
             </span>
           </>
         )}
@@ -97,7 +91,6 @@ export function Portfolio() {
             <tr>
               <th>Vault</th>
               <th>Share price</th>
-              <th>Shares</th>
               <th>Value</th>
               <th>Earned</th>
               <th style={{ textAlign: 'left' }}>Status</th>
@@ -107,7 +100,7 @@ export function Portfolio() {
             {positions === null
               ? [0, 1].map((i) => (
                   <tr key={i}>
-                    {[0, 1, 2, 3, 4, 5].map((j) => (
+                    {[0, 1, 2, 3, 4].map((j) => (
                       <td key={j}>
                         <Skeleton w={80} />
                       </td>
@@ -127,7 +120,6 @@ export function Portfolio() {
                       <td data-col="price">
                         <div className="price">{fmtPrice(p.vault.price)}</div>
                       </td>
-                      <td data-col="shares">{(p.shares / 1e6).toLocaleString('en-US', { maximumFractionDigits: 2 })}</td>
                       <td data-col="value">
                         <b>{fmtUsd(p.value)}</b>
                       </td>

@@ -67,15 +67,15 @@ export function FaucetButton({ amount = 5_000, variant = 'ghost' }: { amount?: n
 export function StatusTag({ v }: { v: VaultView }) {
   const { config, now } = useChain()
   if (v.status === 'defaulted') return <span className="tag tag-down">Defaulted</span>
-  if (v.status === 'frozen') return <span className="tag tag-muted">Frozen by risk team</span>
+  if (v.status === 'frozen') return <span className="tag tag-muted">Frozen</span>
   if (v.openDraw) {
     const t = drawTiming(v.openDraw, Number(config?.graceSecs ?? 0), now)
-    if (t.state === 'liquidatable') return <span className="tag tag-down">Overdue · can be liquidated</span>
-    if (t.state === 'overdue') return <span className="tag tag-down">Overdue {fmtDuration(-t.secsToDue)}</span>
+    if (t.state === 'liquidatable') return <span className="tag tag-down">Liquidatable</span>
+    if (t.state === 'overdue') return <span className="tag tag-down">Overdue</span>
     if (t.state === 'dueSoon') return <span className="tag tag-due">Due in {fmtDuration(t.secsToDue)}</span>
-    return <span className="tag tag-out">Out with merchant · due in {fmtDuration(t.secsToDue)}</span>
+    return <span className="tag tag-out">Out · due {fmtDuration(t.secsToDue)}</span>
   }
-  return <span className="tag tag-open">Open for deposits</span>
+  return <span className="tag tag-open">Open</span>
 }
 
 /** The signature: where every dollar in the vault sits, as one ruled tape. Bond stands apart, locked. */

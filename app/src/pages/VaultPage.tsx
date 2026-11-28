@@ -8,9 +8,9 @@ import { deposit, liquidate, withdraw } from '../lib/actions'
 import { drawTiming, enumKey, fetchDraws, priceSeries, tierMultiple, tokenBalance } from '../lib/data'
 import type { DrawAccount, DrawStatus, PricePoint, VaultView } from '../lib/data'
 import { ata, explorerAddress } from '../lib/program'
-import { AmountField, ArrowLeft, CapitalTape, FaucetButton, Skeleton, StatusTag, checkAmount } from '../components/ui'
+import { AmountField, ArrowLeft, CapitalTape, CheckIcon, FaucetButton, Skeleton, StatusTag, checkAmount } from '../components/ui'
 import { PriceChart } from '../components/PriceChart'
-import { MerchantTag, ProfileFacts } from '../components/merchant'
+import { countryName } from '../components/merchant'
 import {
   fmtBps,
   fmtDate,
@@ -100,21 +100,13 @@ export function VaultPage() {
         <div>
           <h1>{v.acc.name}</h1>
           <div className="vault-meta">
-            <span className="tier">Tier {v.acc.tier}</span>
-            {v.profile && <MerchantTag status={v.profile.status} />}
+            <span>Tier {v.acc.tier}</span>
             {v.profile && (
-              <span>
+              <span className={v.profile.status === 'verified' ? 'verified-mark' : 'down'}>
+                {v.profile.status === 'verified' && <CheckIcon />}
                 {v.profile.acc.exchange} · {v.profile.acc.exchangeHandle}
               </span>
             )}
-            <span>
-              Wallet{' '}
-              <a href={explorerAddress(v.acc.merchant.toBase58())} target="_blank" rel="noreferrer">
-                {shortKey(v.acc.merchant.toBase58(), 5)}
-              </a>
-            </span>
-            <span>Keeps {fmtBps(v.acc.operatorFeeBps)} of profit</span>
-            <span>Draw term {fmtTerm(toNum(v.acc.termSecs))}</span>
             <StatusTag v={v} />
           </div>
         </div>
@@ -123,74 +115,57 @@ export function VaultPage() {
             {fmtPrice(v.price)}
             <span className="quote-unit">USDC / share</span>
           </div>
-          <div className={`quote-chg ${chg > 0 ? 'up' : chg < 0 ? 'down' : 'muted'}`}>
-            {chg === 0 ? 'Unchanged since start' : `${fmtPct(chg)} since start`}
-          </div>
+          {chg !== 0 && <div className={`quote-chg ${chg > 0 ? 'up' : 'down'}`}>{fmtPct(chg)} since start</div>}
         </div>
       </div>
 
-      {timing && v.openDraw && <DrawAlert v={v} draw={v.openDraw} state={timing.state} secsToDue={timing.secsToDue} secsToLiq={timing.secsToLiquidatable} />}
+      {timing && v.openDraw && (timing.state === 'overdue' || timing.state === 'liquidatable') && (
+        <DrawAlert v={v} draw={v.openDraw} state={timing.state} secsToDue={timing.secsToDue} secsToLiq={timing.secsToLiquidatable} />
+      )}
 
       <div className="vault-grid">
         <div>
           <section className="section" style={{ marginTop: 8 }}>
             <h2 className="section-title">
-              Where the money is <span className="aside">Pool {fmtUsd(v.nav)}</span>
+              Where the money is <span className="aside">{fmtUsd(v.nav)} pool</span>
             </h2>
             <CapitalTape v={v} big />
           </section>
 
           <section className="section">
-            <h2 className="section-title">
-              Share price <span className="aside">moves only when a draw closes</span>
-            </h2>
+            <h2 className="section-title">Share price</h2>
             {series ? <PriceChart points={series} /> : <Skeleton h={200} />}
           </section>
 
           <section className="section">
             <h2 className="section-title">Track record</h2>
             <dl className="facts">
-              <Fact label="Cycles completed" value={String(v.acc.cyclesCompleted)} />
               <Fact
-                label="On time"
-                value={onTimeRate === null ? 'No cycles yet' : `${v.acc.onTimeCycles} (${Math.round(onTimeRate * 100)}%)`}
+                label="Repaid on time"
+                value={onTimeRate === null ? '–' : `${v.acc.onTimeCycles} of ${v.acc.cyclesCompleted}`}
               />
-              <Fact label="Late" value={String(v.acc.lateCycles)} />
-              <Fact label="Defaults" value={String(v.acc.defaults)} tone={v.acc.defaults > 0 ? 'down' : undefined} />
-              <Fact label="Total drawn" value={fmtUsd(v.acc.totalDrawn)} />
-              <Fact label="Profit to backers" value={fmtUsd(v.acc.totalBackerProfit)} tone="up" />
-              <Fact label="Merchant's fees" value={fmtUsd(v.acc.totalOperatorFees)} />
-              <Fact label="Losses written off" value={fmtUsd(v.acc.totalLosses)} tone={toNum(v.acc.totalLosses) > 0 ? 'down' : undefined} />
-              <Fact label="Trades reported" value={toNum(v.acc.totalTrades).toLocaleString('en-US')} />
-              <Fact label="Volume reported" value={fmtUsd(volume, { compact: true })} />
+              <Fact label="Paid to backers" value={fmtUsd(v.acc.totalBackerProfit)} tone={toNum(v.acc.totalBackerProfit) > 0 ? 'up' : undefined} />
+              <Fact label="Losses" value={fmtUsd(v.acc.totalLosses)} tone={toNum(v.acc.totalLosses) > 0 ? 'down' : undefined} />
               <Fact label="Earned per $ traded" value={volume > 0 ? fmtPct(grossProfit / volume, false) : '–'} />
-              <Fact label="Gross profit" value={fmtUsd(grossProfit)} />
             </dl>
-            <p className="hint" style={{ marginTop: 10 }}>
-              Trades and volume are the merchant's own report at each repayment. The program records them; exchange
-              attestations would confirm them.
-            </p>
-          </section>
 
-          <section className="section">
-            <h2 className="section-title">
-              Draws <span className="aside">{drawCount} total</span>
-            </h2>
             {draws === null ? (
-              <Skeleton h={80} />
+              <Skeleton h={40} />
             ) : draws.length === 0 ? (
-              <p className="muted">This merchant hasn't drawn any capital yet.</p>
+              <p className="muted" style={{ marginTop: 16 }}>No draws yet.</p>
             ) : (
-              <div style={{ overflowX: 'auto' }}>
+              <details className="disclose">
+                <summary>
+                  Draw history <span className="muted">({draws.length})</span>
+                </summary>
+                <div style={{ overflowX: 'auto' }}>
                 <table className="history">
                   <thead>
                     <tr>
                       <th>Draw</th>
                       <th>Principal</th>
-                      <th className="hide-sm-cell">Drawn</th>
-                      <th>Returned</th>
                       <th>Profit</th>
-                      <th className="hide-sm-cell">Reported</th>
+                      <th className="hide-sm-cell">Trades</th>
                       <th>Result</th>
                     </tr>
                   </thead>
@@ -200,48 +175,69 @@ export function VaultPage() {
                     ))}
                   </tbody>
                 </table>
-              </div>
+                </div>
+                <p className="hint" style={{ marginTop: 8 }}>Trades are the merchant's own report at each repayment.</p>
+              </details>
             )}
           </section>
         </div>
 
         <aside>
           <BackerPanel v={v} />
-          {v.profile && (
-            <div className="panel">
-              <h2>The merchant</h2>
-              <ProfileFacts p={v.profile} />
-              <p className="hint" style={{ marginTop: 12 }}>
-                Checked by the PoolX risk team before the vault opened. If the merchant changes these details, their draws
-                pause until the team reviews them again.
-              </p>
-            </div>
-          )}
           <div className="panel">
-            <h2>Risk, plainly</h2>
-            {v.status === 'defaulted' ? (
-              <div className="stack" style={{ gap: 10, fontSize: 14, color: 'var(--ink-2)' }}>
-                <p>
-                  This merchant missed a repayment. Their bond was paid into the pool for backers, and{' '}
-                  <b style={{ color: 'var(--down)' }}>{fmtUsd(v.acc.totalLosses)}</b> that the bond didn't cover was written
-                  off in the share price.
-                </p>
-                <p>The vault takes no new deposits. Backers can withdraw what is left at the current price.</p>
+            <h2>The merchant</h2>
+            <dl className="kv">
+              <div>
+                <dt>Keeps of profit</dt>
+                <dd>{fmtBps(v.acc.operatorFeeBps)}</dd>
               </div>
-            ) : (
-            <div className="stack" style={{ gap: 10, fontSize: 14, color: 'var(--ink-2)' }}>
-              <p>
-                The merchant trades your capital off-chain on P2P exchanges. If they don't repay, their locked bond of{' '}
-                <b style={{ color: 'var(--ink)' }}>{fmtUsd(v.bondHeld)}</b> goes to backers first. Losses beyond the bond
-                fall on backers.
-              </p>
-              <p>
-                At tier {v.acc.tier} they can have at most{' '}
-                <b style={{ color: 'var(--ink)' }}>{fmtUsd(v.creditLimit)}</b> out at once ({tierMultiple(v.acc.tier)}× bond),
-                and only to their whitelisted account.
-              </p>
-            </div>
-            )}
+              <div>
+                <dt>Repays within</dt>
+                <dd>{fmtTerm(toNum(v.acc.termSecs))}</dd>
+              </div>
+              <div>
+                <dt>Bond locked</dt>
+                <dd>{fmtUsd(v.bondHeld)}</dd>
+              </div>
+            </dl>
+            <p className="hint" style={{ marginTop: 12 }}>
+              {v.status === 'defaulted'
+                ? `Missed a repayment. The bond went to backers and ${fmtUsd(v.acc.totalLosses)} was written off. No new deposits; backers can withdraw what is left.`
+                : `If a draw goes unpaid, the bond goes to backers first; losses beyond it fall on backers. At most ${fmtUsd(v.creditLimit)} (${tierMultiple(v.acc.tier)}× bond) can be out at once.`}
+            </p>
+            <details className="disclose">
+              <summary>More about this merchant</summary>
+              <dl className="kv">
+                {v.profile && (
+                  <>
+                    <div>
+                      <dt>Trades on</dt>
+                      <dd>
+                        {v.profile.acc.exchange} · {v.profile.acc.exchangeHandle}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Based in</dt>
+                      <dd>{countryName(v.profile.acc.country)}</dd>
+                    </div>
+                    <div>
+                      <dt>Trading P2P for</dt>
+                      <dd>
+                        {v.profile.acc.yearsTrading} {v.profile.acc.yearsTrading === 1 ? 'year' : 'years'}
+                      </dd>
+                    </div>
+                  </>
+                )}
+                <div>
+                  <dt>Wallet</dt>
+                  <dd>
+                    <a href={explorerAddress(v.acc.merchant.toBase58())} target="_blank" rel="noreferrer">
+                      {shortKey(v.acc.merchant.toBase58())}
+                    </a>
+                  </dd>
+                </div>
+              </dl>
+            </details>
           </div>
         </aside>
       </div>
@@ -259,8 +255,8 @@ function Fact({ label, value, tone }: { label: string; value: string; tone?: 'up
 }
 
 const RESULT: Record<DrawStatus, [string, string]> = {
-  open: ['Open', 'tag-out'],
-  repaid: ['Repaid on time', 'tag-open'],
+  open: ['Out', 'tag-out'],
+  repaid: ['On time', 'tag-open'],
   repaidLate: ['Repaid late', 'tag-due'],
   defaulted: ['Liquidated', 'tag-down'],
 }
@@ -271,22 +267,16 @@ function DrawRow({ d }: { d: DrawAccount }) {
   const principal = toNum(d.principal)
   return (
     <tr>
-      <td>#{toNum(d.index) + 1}</td>
+      <td title={fmtDate(toNum(d.drawnAt))}>#{toNum(d.index) + 1}</td>
       <td>{fmtUsd(principal)}</td>
-      <td className="hide-sm-cell muted">{fmtDate(toNum(d.drawnAt))}</td>
-      <td>{status === 'open' ? '–' : status === 'defaulted' ? fmtUsd(d.recovered) : fmtUsd(d.returned)}</td>
       <td className={status === 'defaulted' ? 'down' : 'up'}>
         {status === 'open'
           ? '–'
           : status === 'defaulted'
             ? `−${fmtUsd(principal - toNum(d.recovered))}`
-            : `+${fmtUsd(d.grossProfit)} (${fmtPct(toNum(d.grossProfit) / principal, false)})`}
+            : `+${fmtUsd(d.grossProfit)}`}
       </td>
-      <td className="hide-sm-cell muted">
-        {status === 'open' || status === 'defaulted'
-          ? '–'
-          : `${d.trades} trades · ${fmtUsd(d.volume, { compact: true })}`}
-      </td>
+      <td className="hide-sm-cell muted">{status === 'open' || status === 'defaulted' ? '–' : d.trades}</td>
       <td>
         <span className={`tag ${cls}`}>{label}</span>
       </td>
@@ -297,7 +287,7 @@ function DrawRow({ d }: { d: DrawAccount }) {
 function DrawAlert(props: {
   v: VaultView
   draw: DrawAccount
-  state: 'ok' | 'dueSoon' | 'overdue' | 'liquidatable'
+  state: 'overdue' | 'liquidatable'
   secsToDue: number
   secsToLiq: number
 }) {
@@ -343,17 +333,7 @@ function DrawAlert(props: {
       </div>
     )
   }
-  return (
-    <div className={`alert ${state === 'dueSoon' ? 'alert-due' : 'alert-out'}`}>
-      <div>
-        <strong>
-          {fmtUsd(principal)} is out with the merchant
-        </strong>
-        Drawn {fmtDate(toNum(draw.drawnAt))}, due back in {fmtDuration(secsToDue)}. That part of the pool can't be withdrawn
-        until it's repaid.
-      </div>
-    </div>
-  )
+  return null
 }
 
 function BackerPanel({ v }: { v: VaultView }) {
@@ -420,17 +400,13 @@ function BackerPanel({ v }: { v: VaultView }) {
         </button>
       </div>
 
-      {canSign && (
+      {canSign && !!shares && (
         <dl className="kv" style={{ marginBottom: 16 }}>
           <div>
             <dt>Your position</dt>
-            <dd>{shares === null ? '…' : fmtUsd(myValue)}</dd>
+            <dd>{fmtUsd(myValue)}</dd>
           </div>
-          <div>
-            <dt>Shares</dt>
-            <dd>{shares === null ? '…' : (shares / 1e6).toLocaleString('en-US', { maximumFractionDigits: 2 })}</dd>
-          </div>
-          {tab === 'withdraw' && (
+          {tab === 'withdraw' && withdrawableValue < myValue && (
             <div>
               <dt>Withdrawable now</dt>
               <dd>{fmtUsd(withdrawableValue)}</dd>
@@ -457,19 +433,15 @@ function BackerPanel({ v }: { v: VaultView }) {
             hint={
               tab === 'deposit' && dep.units
                 ? `You get about ${(sharesOut / 1e6).toLocaleString('en-US', { maximumFractionDigits: 2 })} shares at ${fmtPrice(v.price)}.`
-                : canSign
-                  ? tab === 'deposit'
-                    ? `Wallet: ${fmtUsd(usdc ?? 0)} test USDC`
-                    : 'Paid from idle funds at the current share price.'
-                  : undefined
+                : undefined
             }
           />
           <button className="btn btn-block" disabled={canSign && (busy || !check.units)} onClick={submit}>
             {!canSign ? 'Connect wallet to ' + tab : busy ? 'Confirming…' : tab === 'deposit' ? 'Deposit USDC' : 'Withdraw USDC'}
           </button>
-          {canSign && tab === 'deposit' && (usdc ?? 0) < 1_000_000 && (
+          {canSign && tab === 'deposit' && usdc !== null && usdc < 1_000_000 && (
             <div className="spread">
-              <span className="hint">Need test USDC?</span>
+              <span className="hint">Your wallet has no test USDC.</span>
               <FaucetButton />
             </div>
           )}

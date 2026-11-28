@@ -269,7 +269,7 @@ A warm salmon-newsprint ramp with a single near-black ink, plus four signal hues
 - **Press Ink** (#1c1714): body text, headings, primary and wallet buttons, the 2px block rules, focus outline, the chart line, and the bond block in the capital tape. Hover on a solid button darkens toward **Pressed Ink** (#352b25) only as a state.
 
 ### Secondary
-- **Merchant Indigo** (#4636b0): the "out with merchant" segment of the capital tape, the drawn fill and draw preview hatching of the merchant's capacity meter, the "Out with merchant" status tag and open-draw result tag, the open-draw alert border, and the "out with merchants" figure in the board summary. Its wash (#d6c8e3) backs the tag and alert; its deep tone (#241a66) sets the alert text.
+- **Merchant Indigo** (#4636b0): the "out with merchant" segment of the capital tape, the drawn fill and draw preview hatching of the merchant's capacity meter, the "Out" status tag and open-draw result tag. Its wash (#d6c8e3) backs the tag and alert; its deep tone (#241a66) sets the alert text.
 
 ### Tertiary
 - **Market Green** (#0b6847): price rises, on-time counts, profit to backers, "Open for deposits", "Repaid on time" ticks. Wash #d3dcc3 behind tags.
@@ -326,9 +326,14 @@ A warm salmon-newsprint ramp with a single near-black ink, plus four signal hues
 
 A single centred column, max 1240px with a 24px gutter (16px under 760px). Page padding is 32px top, 72px bottom. Spacing comes from an eight-step scale (4, 8, 12, 16, 24, 32, 48, 72px); sections sit 32px apart and panels stack 16px apart.
 
-The board is a full-width table: a summary strip opened by a 2px ink rule and closed by a 1px rule, then the quote table with 14px by 12px cells, all numbers right-aligned and the name column left-aligned. The vault page is a two-column grid, main column plus a 380px aside with the deposit panel, gap 32px. The merchant desk uses an even two-column split.
+The board is a full-width quote table with 14px by 12px cells, all numbers right-aligned and the name column left-aligned. The vault page is a two-column grid, main column plus a 380px aside with the deposit panel and one merchant panel, gap 32px. The merchant desk and its forms (register, open vault, draw or repay, bond) sit in one 600px column: the task in hand, nothing beside it.
 
-Breakpoints: at 960px the vault grid collapses to one column and the aside moves above the history, so deposit follows the quote; track-record facts go from four to two columns. At 760px the top bar drops to 56px, the navigation moves to a fixed 56px bottom band, the wallet balance and faucet hide, and each quote-table row becomes one block: name and price on the first line, pool and record on the second, the tape and status full width beneath. Page bottom padding grows to 110px to clear the bottom nav.
+### Named Rules
+**The One Job Rule.** Every element answers "what does this do for the task on this screen?" The board's job is choosing a vault: name, exchange, share price, pool, record, status, and nothing more. The vault page's job is deciding and depositing. The desk's job is the next merchant action. Anything else moves to the page whose job it serves, or behind a disclosure.
+
+**The Disclosure Rule.** Secondary detail (draw history, the merchant's country, tenure and wallet, the bond top-up form) sits behind a quiet text toggle: 14px 650 ink with a drawn chevron that turns on open. Alerts appear only when someone can act on them (overdue, liquidatable); states that are merely true live in the status tag.
+
+Breakpoints: at 960px the vault grid collapses to one column and the aside moves above the history, so deposit follows the quote; track-record facts go from four to two columns. At 760px the top bar drops to 56px, the navigation moves to a fixed 56px bottom band, the wallet balance and faucet hide, and each quote-table row becomes one block: name and price on the first line, pool and record on the second, the status full width beneath. Page bottom padding grows to 110px to clear the bottom nav.
 
 ## Elevation & Depth
 
@@ -383,10 +388,10 @@ Solid, inked and plain.
 - **Mobile:** tabs move to a fixed bottom band on Header Band with a 2px ink rule on top; the active tab fills Market-Page Salmon and gains a 3px ink rule across its top.
 
 ### Quote Table
-The board's core. Column heads on Header Band in Archivo Narrow caps with sort arrows; rows separated by 1px Hairline Rules, hover Folded Salmon, whole row clickable to its vault. Cells: bold vault name over a tier badge and short merchant key; share price at 16px 700 with a 12.5px signed change in green or red; pool; the small capital tape (210px); record ("4 on time · 1 late · 1 default" in signal colours); status tag.
+The board's core. Column heads on Header Band in Archivo Narrow caps with sort arrows; rows separated by 1px Hairline Rules, hover Folded Salmon, whole row clickable to its vault. Cells: bold vault name over the merchant's exchange with a green check when verified; share price at 16px 700 with a signed change in green or red (omitted when unchanged); pool; record ("3 of 3 on time", or the default count in red); a short status tag ("Open", "Out · due 6d", "Overdue", "Liquidatable", "Defaulted").
 
 ### Capital Tape (signature)
-One ruled bar shows where every dollar sits. A 1px ink-outlined, 3px-rounded pool holds Idle Tan and Merchant Indigo segments sized by amount; beside it, separated by a 6px gap, a solid ink block for the locked bond (6–40% of the width, minimum 10px). 14px tall in tables, 34px on vault and desk pages, where a legend adds the dollar figures and a lock icon for the bond. Segments ease over 600ms.
+One ruled bar shows where every dollar sits. A 1px ink-outlined, 3px-rounded pool holds Idle Tan and Merchant Indigo segments sized by amount; beside it, separated by a 6px gap, a solid ink block for the locked bond (6–40% of the width, minimum 10px). 34px on the vault page, where a legend adds the dollar figures and a lock icon for the bond. The board leaves it out (the status tag says whether money is out), and the desk shows the capacity meter instead. Segments ease over 600ms.
 
 ### Share-Price Step Chart (signature)
 An SVG step line in 2px ink over a Folded Salmon area, one step per closed draw, cycles spaced evenly rather than by time. Three Hairline gridlines with Footnote Umber labels and a dashed line at 1.0000. Each closed draw gets a vertical tick and a 4.5px dot in green (repaid on time), amber (repaid late) or red (liquidated), ringed in Lifted Newsprint, numbered by cycle along the axis.
@@ -402,10 +407,11 @@ Ink cards (12px radius, 14px by 16px) on the bottom right, rising in over 260ms,
 ### Do:
 - **Do** build every surface from the salmon ramp: Market-Page Salmon (#f3dccb) ground, Lifted Newsprint (#f8eadf) panels and inputs, Folded Salmon (#ebcdb8) hover and notes, Header Band (#e2bea6) bars and table heads.
 - **Do** open a major block with a 2px ink rule and separate rows with 1px Hairline Rules (#cda288).
-- **Do** use Merchant Indigo (#4636b0) for money out with a merchant, wherever that money is shown: tape, meter, tag, alert, summary figure.
+- **Do** use Merchant Indigo (#4636b0) for money out with a merchant, wherever that money is shown: tape, meter, tag.
 - **Do** set every number in tabular figures and right-align numeric table columns.
 - **Do** set column heads and section titles in Archivo Narrow, uppercase, 0.06em tracking.
-- **Do** show where the money is with the capital tape (idle | out | bond) wherever a vault is listed or opened.
+- **Do** show where the money is with the capital tape (idle | out | bond) on the vault page.
+- **Do** cut or disclose anything that doesn't serve the screen's task (see The One Job Rule).
 - **Do** keep the bond in ink, apart from the pool, with a lock in its legend.
 - **Do** ease state changes on cubic-bezier(0.16, 1, 0.3, 1) and honour reduced motion.
 

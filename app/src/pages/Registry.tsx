@@ -7,7 +7,7 @@ import { fetchProfiles } from '../lib/data'
 import type { MerchantStatus, ProfileView } from '../lib/data'
 import { explorerAddress, vaultPda } from '../lib/program'
 import { Skeleton } from '../components/ui'
-import { MerchantTag, countryName, fingerprint } from '../components/merchant'
+import { MerchantTag, countryName } from '../components/merchant'
 import { fmtDate, shortKey, toNum, UNIT } from '../lib/format'
 
 type Filter = 'pending' | 'all'
@@ -43,38 +43,8 @@ export function Registry() {
       <div className="page-head">
         <div>
           <h1>Merchant registry</h1>
-          <p className="lede">
-            Every merchant who applied to raise capital on PoolX, and what the risk team decided. Only verified merchants can
-            open a vault or draw.
-          </p>
+          <p className="lede">Every merchant who applied, and what the risk team decided.</p>
         </div>
-      </div>
-
-      <div className="summary" aria-label="Registry summary">
-        {profiles === null ? (
-          <Skeleton w={360} />
-        ) : (
-          <>
-            <span>
-              <b>{profiles.length}</b> registered
-            </span>
-            <span>
-              <b>{profiles.filter((p) => p.status === 'verified').length}</b> verified
-            </span>
-            <span>
-              <b>{pending.length}</b> waiting for review
-            </span>
-            {config && (
-              <span className="dateline">
-                Reviewer key{' '}
-                <a href={explorerAddress(config.admin.toBase58())} target="_blank" rel="noreferrer">
-                  {shortKey(config.admin.toBase58())}
-                </a>
-                {isAdmin && ' (you)'}
-              </span>
-            )}
-          </>
-        )}
       </div>
 
       <div className="tabs registry-tabs" role="tablist">
@@ -104,10 +74,13 @@ export function Registry() {
         </div>
       )}
 
-      {!isAdmin && (
+      {config && (
         <p className="hint" style={{ marginTop: 16 }}>
-          Reviews are signed by the PoolX risk team's key. On this devnet demo, connect that wallet to review here, or run{' '}
-          <code>scripts/review.sh</code>.
+          Reviews are signed by the risk team's key,{' '}
+          <a href={explorerAddress(config.admin.toBase58())} target="_blank" rel="noreferrer">
+            {shortKey(config.admin.toBase58())}
+          </a>
+          {isAdmin ? ' (connected).' : '.'}
         </p>
       )}
     </div>
@@ -146,9 +119,6 @@ function ProfileRow({ p, isAdmin, hasVault }: { p: ProfileView; isAdmin: boolean
             {a.exchange} · {a.exchangeHandle}
           </span>
           <span>{countryName(a.country)}</span>
-          <a href={explorerAddress(a.authority.toBase58())} target="_blank" rel="noreferrer">
-            {shortKey(a.authority.toBase58())}
-          </a>
         </div>
       </div>
       <dl className="registry-facts">
@@ -163,14 +133,6 @@ function ProfileRow({ p, isAdmin, hasVault }: { p: ProfileView; isAdmin: boolean
         <div>
           <dt>Submitted</dt>
           <dd>{fmtDate(toNum(a.submittedAt))}</dd>
-        </div>
-        <div>
-          <dt>Documents</dt>
-          <dd>
-            <code className="fingerprint" title={fingerprint(a.docsHash)}>
-              {fingerprint(a.docsHash).slice(0, 10)}…
-            </code>
-          </dd>
         </div>
       </dl>
       {a.reviewNote && <p className="registry-note">“{a.reviewNote}”</p>}

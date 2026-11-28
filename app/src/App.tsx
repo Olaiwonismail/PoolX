@@ -24,16 +24,19 @@ export default function App() {
             </NavLink>
             <NavLink to="/portfolio">Portfolio</NavLink>
             <NavLink to="/merchant">
-              Merchant<span className="hide-sm-inline"> desk</span>
+              <span className="hide-sm-inline">Merchant desk</span>
+              <span className="show-sm-inline">Merchant</span>
             </NavLink>
             <NavLink to="/registry">Registry</NavLink>
           </nav>
           <div className="topbar-right">
             <span className="net-tag">Devnet</span>
             {canSign && usdc !== null && <span className="wallet-bal">{fmtUsd(usdc)} USDC</span>}
-            <span className="hide-sm">
-              <FaucetButton />
-            </span>
+            {canSign && (
+              <span className="hide-sm">
+                <FaucetButton />
+              </span>
+            )}
             <WalletButton />
           </div>
         </div>
@@ -61,10 +64,7 @@ export default function App() {
         </Routes>
       </main>
       <footer className="footer">
-        <span>
-          PoolX runs on Solana devnet with test USDC. No real money. Trading by merchants happens off-chain; the
-          program enforces merchant verification, bonds, draw limits and liquidation.
-        </span>
+        <span>Solana devnet demo · test USDC, no real money</span>
         <a href={explorerAddress(PROGRAM_ID.toBase58())} target="_blank" rel="noreferrer">
           Program on Explorer
         </a>
