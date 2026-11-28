@@ -51,6 +51,16 @@ fn draw_key(vault: &Pubkey, index: u64) -> Pubkey {
     pda(&[DRAW_SEED, vault.as_ref(), &index.to_le_bytes()])
 }
 
+fn position_key(vault: &Pubkey, backer: &Pubkey) -> Pubkey {
+    pda(&[POSITION_SEED, vault.as_ref(), backer.as_ref()])
+}
+
+fn read<T: AccountDeserialize>(svm: &LiteSVM, key: &Pubkey) -> T {
+    let acc = svm.get_account(key).unwrap();
+    let mut data: &[u8] = &acc.data;
+    T::try_deserialize(&mut data).unwrap()
+}
+
 fn send(svm: &mut LiteSVM, ix: Instruction, payer: &Keypair, extra: &[&Keypair]) -> Result<(), String> {
     let blockhash = svm.latest_blockhash();
     let msg = Message::new_with_blockhash(&[ix], Some(&payer.pubkey()), &blockhash);
@@ -193,6 +203,7 @@ fn deposit(env: &mut Env, backer: &Keypair, k: &VaultKeys, amount: u64) -> Resul
                 reserve: k.reserve,
                 backer_usdc,
                 backer_shares,
+                position: position_key(&k.vault, &backer.pubkey()),
                 token_program: anchor_spl::token::ID,
                 associated_token_program: anchor_spl::associated_token::ID,
                 system_program: system_program::ID,
@@ -217,7 +228,9 @@ fn withdraw(env: &mut Env, backer: &Keypair, k: &VaultKeys, shares: u64) -> Resu
                 reserve: k.reserve,
                 backer_usdc,
                 backer_shares,
+                position: position_key(&k.vault, &backer.pubkey()),
                 token_program: anchor_spl::token::ID,
+                system_program: system_program::ID,
             },
             poolx::instruction::Withdraw { shares },
         ),
@@ -335,6 +348,12 @@ fn full_cycle_splits_profit_and_raises_share_price() {
     assert_eq!(v.cycles_completed, 1);
     assert_eq!(v.on_time_cycles, 1);
 
+    // The closed draw records the new share price: 9,300 / 9,000 = 1.0333...
+    let d: Draw = read(&env.svm, &draw_key(&k.vault, 0));
+    assert_eq!(d.price_after, 1_033_333_333);
+    let pos: Position = read(&env.svm, &position_key(&k.vault, &a.pubkey()));
+    assert_eq!(pos.deposited, 4_000 * USDC);
+
     // A owned 4/9 of the pool, so gets 4/9 of $300 on top of principal.
     let a_shares = balance(&env.svm, &get_associated_token_address(&a.pubkey(), &k.share_mint));
     assert_eq!(a_shares, 4_000 * USDC);
@@ -342,6 +361,8 @@ fn full_cycle_splits_profit_and_raises_share_price() {
     withdraw(&mut env, &a, &k, a_shares).unwrap();
     let a_gain = balance(&env.svm, &usdc_ata(&env, &a.pubkey())) - a_before;
     assert_eq!(a_gain, 4_133_333_333); // $4,133.33
+    let pos: Position = read(&env.svm, &position_key(&k.vault, &a.pubkey()));
+    assert_eq!(pos.withdrawn, 4_133_333_333);
 }
 
 #[test]
@@ -407,6 +428,9 @@ fn overdue_draw_liquidates_bond_to_backers() {
     assert_eq!(v.status, VaultStatus::Defaulted);
     assert_eq!(v.total_losses, 2_000 * USDC);
     assert_eq!(v.defaults, 1);
+    // 7,000 / 9,000 shares = 0.7777...
+    let d: Draw = read(&env.svm, &draw_key(&k.vault, 0));
+    assert_eq!(d.price_after, 777_777_777);
 
     // No new money into a defaulted vault, but backers can exit with what is left.
     let b = new_user(&mut env, 1_000 * USDC);

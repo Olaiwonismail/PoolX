@@ -1,0 +1,5 @@
+# Keep LF everywhere so shell scripts run in WSL/Linux after a Windows checkout.
+* text=auto eol=lf
+*.woff2 binary
+*.png binary
+*.so binary

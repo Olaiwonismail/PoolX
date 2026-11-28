@@ -113,8 +113,30 @@ pub struct Draw {
     pub gross_profit: u64,
     /// Bond recovered on liquidation.
     pub recovered: u64,
+    /// Share price right after this draw closed, scaled by PRICE_SCALE. Gives the app a price
+    /// history straight from accounts, with no transaction-log scraping.
+    pub price_after: u64,
     pub status: DrawStatus,
     pub bump: u8,
+}
+
+/// One backer's running totals in one vault, so earnings can be shown from on-chain state.
+#[account]
+#[derive(InitSpace)]
+pub struct Position {
+    pub vault: Pubkey,
+    pub backer: Pubkey,
+    pub deposited: u64,
+    pub withdrawn: u64,
+    pub bump: u8,
+}
+
+/// Share price (NAV / supply) scaled by PRICE_SCALE; 1.0 when there are no shares.
+pub fn share_price(nav: u64, supply: u64) -> Result<u64> {
+    if supply == 0 {
+        return Ok(PRICE_SCALE);
+    }
+    crate::math::mul_div(nav, PRICE_SCALE, supply)
 }
 
 // ---------- events (consumed by the app's activity feed and a future indexer) ----------

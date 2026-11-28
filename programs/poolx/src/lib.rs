@@ -17,7 +17,7 @@ pub use constants::*;
 pub use instructions::*;
 pub use state::*;
 
-declare_id!("Gi1yCuhNoa1KgP8HtSywZxS7NenEC8CzwnoAnvZCNaG1");
+declare_id!("Fb94Rmoinbqy4VMBnFbuQNKtJKPvT5RsRRSdemLSmCFy");
 
 #[program]
 pub mod poolx {

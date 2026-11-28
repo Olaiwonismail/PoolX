@@ -5,11 +5,12 @@ use crate::{
     constants::*,
     error::PoolxError,
     math,
-    state::{Vault, Withdrawn},
+    state::{Position, Vault, Withdrawn},
 };
 
 #[derive(Accounts)]
 pub struct Withdraw<'info> {
+    #[account(mut)]
     pub backer: Signer<'info>,
     #[account(
         mut,
@@ -27,7 +28,17 @@ pub struct Withdraw<'info> {
     pub backer_usdc: Box<Account<'info, TokenAccount>>,
     #[account(mut, token::authority = backer, token::mint = share_mint)]
     pub backer_shares: Box<Account<'info, TokenAccount>>,
+    /// Created here too, for shares that arrived by transfer rather than deposit.
+    #[account(
+        init_if_needed,
+        payer = backer,
+        space = 8 + Position::INIT_SPACE,
+        seeds = [POSITION_SEED, vault.key().as_ref(), backer.key().as_ref()],
+        bump
+    )]
+    pub position: Box<Account<'info, Position>>,
     pub token_program: Program<'info, Token>,
+    pub system_program: Program<'info, System>,
 }
 
 /// Burn shares for their USDC value. Only idle funds can be paid out; capital that is out
@@ -69,6 +80,12 @@ pub fn handle_withdraw(ctx: Context<Withdraw>, shares: u64) -> Result<()> {
         ),
         amount,
     )?;
+
+    let position = &mut ctx.accounts.position;
+    position.vault = ctx.accounts.vault.key();
+    position.backer = ctx.accounts.backer.key();
+    position.withdrawn = math::add(position.withdrawn, amount)?;
+    position.bump = ctx.bumps.position;
 
     emit!(Withdrawn {
         vault: ctx.accounts.vault.key(),

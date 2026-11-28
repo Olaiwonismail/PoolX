@@ -85,6 +85,7 @@ pub fn handle_repay(ctx: Context<Repay>, gross_returned: u64) -> Result<()> {
     draw.returned = gross_returned;
     draw.gross_profit = gross_profit;
     draw.closed_at = now;
+    draw.price_after = crate::state::share_price(idle_after, supply)?;
     draw.status = if on_time { DrawStatus::Repaid } else { DrawStatus::RepaidLate };
 
     let vault = &mut ctx.accounts.vault;

@@ -72,6 +72,7 @@ pub fn handle_liquidate(ctx: Context<Liquidate>) -> Result<()> {
     draw.status = DrawStatus::Defaulted;
     draw.closed_at = now;
     draw.recovered = recovered;
+    draw.price_after = crate::state::share_price(nav_after, supply)?;
 
     // The unrecovered principal is written off: NAV drops to what is actually in the reserve.
     let vault = &mut ctx.accounts.vault;

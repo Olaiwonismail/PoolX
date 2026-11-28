@@ -16,6 +16,11 @@ pub const RESERVE_SEED: &[u8] = b"reserve";
 pub const BOND_SEED: &[u8] = b"bond";
 #[constant]
 pub const DRAW_SEED: &[u8] = b"draw";
+#[constant]
+pub const POSITION_SEED: &[u8] = b"position";
+
+/// Fixed-point scale for share prices stored on-chain (1.0 = 1_000_000_000).
+pub const PRICE_SCALE: u64 = 1_000_000_000;
 
 /// USDC and share tokens both use 6 decimals.
 pub const USDC_DECIMALS: u8 = 6;

@@ -8,7 +8,7 @@ use crate::{
     constants::*,
     error::PoolxError,
     math,
-    state::{Deposited, Vault, VaultStatus},
+    state::{Deposited, Position, Vault, VaultStatus},
 };
 
 #[derive(Accounts)]
@@ -36,6 +36,14 @@ pub struct Deposit<'info> {
         associated_token::authority = backer,
     )]
     pub backer_shares: Box<Account<'info, TokenAccount>>,
+    #[account(
+        init_if_needed,
+        payer = backer,
+        space = 8 + Position::INIT_SPACE,
+        seeds = [POSITION_SEED, vault.key().as_ref(), backer.key().as_ref()],
+        bump
+    )]
+    pub position: Box<Account<'info, Position>>,
     pub token_program: Program<'info, Token>,
     pub associated_token_program: Program<'info, AssociatedToken>,
     pub system_program: Program<'info, System>,
@@ -79,6 +87,12 @@ pub fn handle_deposit(ctx: Context<Deposit>, amount: u64) -> Result<()> {
         ),
         shares,
     )?;
+
+    let position = &mut ctx.accounts.position;
+    position.vault = ctx.accounts.vault.key();
+    position.backer = ctx.accounts.backer.key();
+    position.deposited = math::add(position.deposited, amount)?;
+    position.bump = ctx.bumps.position;
 
     emit!(Deposited {
         vault: ctx.accounts.vault.key(),
