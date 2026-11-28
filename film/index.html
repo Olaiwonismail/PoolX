@@ -6,17 +6,20 @@
   STORYBOARD (absolute seconds; copy is the on-screen line, VO is the user's script)
   Problem   0–25   salmon → ink.  "P2P trading runs on liquidity." · merchant capital meter fills, 4th order
                    won't fit → "Not enough capital." · ink: field of idle capital → "Others have idle capital."
-                   → "Few want to run a P2P desk." · split: merchants | people, a broken dashed link.
+                   → "Few want to run a P2P desk." · split: merchants | people, a broken dashed link →
+                   "No transparent way to connect them."
   Intro    25–45   link completes in green → "What if they connected?" · TURN: mark draws on, wordmark,
                    tagline, salmon iris floods from the mark (signature, used once) · mark settles top-left ·
                    backers send USDC into a verified vault → share price counts 1.0000 → 1.0165.
   How      45–70   the vault tape builds: collateral locks → backers add USDC, get shares → merchant draws
                    inside the limit (indigo = money out) → profit returns, price 1.0120 → backers each +1.2%.
   [Demo    70–110  live app clip]
-  Solana  110–145  ink. "Built on Solana." · four program duties · USDC as the unit · ledger of confirmed
+  Solana  110–135  ink. "Built on Solana." · four program duties · USDC as the unit · ledger of confirmed
                    moves (camera push) · "Rules enforced by the program."
-  Trust   145–165  salmon. where the money is · price record draws on · risk: bond absorbs first, rest is loss.
-  Close   165–180  ink. three lines, last in green · salmon end card · fade to black.
+  Trust   135–154  salmon. where the money is · price record draws on · risk: bond absorbs first, rest is loss.
+  Impact  154–166  ink. who it helps: merchants fill more orders · backers earn without a desk · markets
+                   get more liquidity.
+  Close   166–178  ink. "Not only for big capital." · salmon end card · fade to black. Total 2:58.
 
   VOCABULARY (applestyle.md §1)
   text enter  word rise (y 36→0, Decelerated, 110ms/word)      object enter  pop (soft spring, 0.9→1)
@@ -174,12 +177,12 @@ function scene(from, to, build) {
 }
 
 // ---------- grounds & camera ----------
-const INK = [[9.8, 31.2 + 1.2], [110, 145], [165, 174.6]] // ink ground ranges (others salmon)
+const INK = [[9.8, 31.2 + 1.2], [110, 135], [154, 170.4]] // ink ground ranges (others salmon)
 function groundAt(t) { return INK.some(([a, b]) => t >= a && t < b) ? 'ink' : 'paper' }
 const CAM = [ // push moves: [t0, t1, s0, s1, cx, cy]
   [46, 68.5, 1, 1.06, 960, 470],
-  [131, 136.5, 1, 1.12, 960, 470],
-  [175, 179.2, 1, 1.05, 960, 520],
+  [127.5, 131, 1, 1.12, 960, 470],
+  [171, 176.4, 1, 1.05, 960, 520],
 ]
 function camAt(t) {
   for (const [t0, t1, s0, s1, cx, cy] of CAM) {
@@ -240,6 +243,7 @@ scene(9.8, 28.45, (L, H) => {
   const mMeter = box(L, 300, 470, 460, 70); mMeter.style.cssText += 'border:4px solid var(--paper);border-radius:10px;background:var(--paper)'
   const stubL = box(L, 790, 503, 100, null, 'dash-h'), stubR = box(L, 1050, 503, 100, null, 'dash-h')
   const mid = box(L, 890, 503, 0, null, 'dash-h')
+  const gap = words(H, 'No transparent way to connect them.', 'line', 'color:var(--paper)')
   const q = words(H, 'What if they connected?', 'line', 'color:var(--paper)')
   return (t) => {
     const gather = tw(t, 18.6, 1.0)
@@ -262,6 +266,7 @@ scene(9.8, 28.45, (L, H) => {
     const green = t >= 26.5
     ;[stubL, stubR, mid].forEach((s) => (s.style.borderTopColor = green ? 'var(--upink)' : 'var(--paper)'))
     set(mid, { o: (link > 0 ? 1 : 0) * (1 - out) })
+    showWords(gap, t, 20.8, 24.9)
     showWords(q, t, 25.4, 28.0)
   }
 })
@@ -424,9 +429,9 @@ scene(45, 70, (L, H) => {
 })
 
 // =====================================================================
-// WHY SOLANA 110–145 (ink)
+// WHY SOLANA 110–135 (ink)
 // =====================================================================
-scene(110, 145, (L, H) => {
+scene(110, 135, (L, H) => {
   const head = words(L, 'Built on Solana.', 'abs h1', 'left:160px;top:400px;color:var(--paper);font-size:140px')
   const cards = [
     ['Contributions', 'deposit · withdraw'],
@@ -453,26 +458,26 @@ scene(110, 145, (L, H) => {
   })
   const lock = box(L, 860, 300, 200, 200, '', lockSvg('var(--paper)', 200))
   const lines = [
-    ['One program keeps the books.', 115.4, 121.6],
-    ['One unit of account.', 122.5, 127.1],
-    ['Every move, verifiable on-chain.', 127.8, 138.0],
-    ['Rules enforced by the program.', 138.9, 144.5],
+    ['One program keeps the books.', 114.5, 119.9],
+    ['One unit of account.', 120.4, 123.9],
+    ['Every move, verifiable on-chain.', 124.5, 131.0],
+    ['Rules enforced by the program.', 131.6, 134.5],
   ].map(([s, a, b]) => [words(H, s, 'line', 'color:var(--paper)'), a, b])
   return (t) => {
-    showWords(head, t, 110.4, 114.6)
-    cards.forEach((c, i) => pop(c, t, 115.6 + i * 1.2, 121.7))
-    pop(coin, t, 122.3, 127.2); pop(usdc, t, 122.6, 127.2)
-    pop(ledger, t, 127.7, 138.2)
-    rows.forEach((r, i) => pop(r, t, 128.0 + i * 0.9, 138.2))
-    pop(lock, t, 138.8, 144.6)
+    showWords(head, t, 110.4, 114.2)
+    cards.forEach((c, i) => pop(c, t, 114.6 + i * 1.0, 120.0))
+    pop(coin, t, 120.3, 124.0); pop(usdc, t, 120.6, 124.0)
+    pop(ledger, t, 124.4, 131.2)
+    rows.forEach((r, i) => pop(r, t, 124.7 + i * 0.75, 131.2))
+    pop(lock, t, 131.5, 134.6)
     lines.forEach(([l, a, b]) => showWords(l, t, a, b))
   }
 })
 
 // =====================================================================
-// TRUST 145–165 (salmon)
+// TRUST 135–144 (salmon)
 // =====================================================================
-scene(145, 165, (L, H) => {
+scene(135, 154, (L, H) => {
   const PX = 360, PY = 380, PW = 1000, PH = 130
   const pool = box(L, PX, PY, PW, PH, 'box')
   const idle = box(pool, 0, 0, 0, null, 'seg'); idle.style.background = 'var(--idle)'
@@ -507,53 +512,92 @@ scene(145, 165, (L, H) => {
     return k
   })
   const lines = [
-    ['See where your money is.', 145.5, 151.6],
-    ['A record anyone can check.', 152.2, 156.2],
-    ['Risk remains. Collateral absorbs it first.', 157.0, 164.4],
+    ['See where your money is.', 135.5, 141.6],
+    ['A record anyone can check.', 142.2, 146.2],
+    ['Risk remains. Collateral absorbs it first.', 147.0, 153.6],
   ].map(([s, a, b]) => [words(H, s, 'line'), a, b])
   return (t) => {
-    const phase1 = t < 152, phase3 = t >= 156.5
+    const phase1 = t < 142, phase3 = t >= 146.5
     const W = PW - 8
     // phase 1: where the money is
-    pop(pool, t, phase3 ? 156.8 : 145.3, phase3 ? 164.5 : 151.7)
-    pop(bond, t, phase3 ? 156.9 : 145.8, phase3 ? 164.5 : 151.7)
-    pop(legend, t, 146.4, 151.7)
+    pop(pool, t, phase3 ? 146.8 : 135.3, phase3 ? 153.7 : 141.7)
+    pop(bond, t, phase3 ? 146.9 : 135.8, phase3 ? 153.7 : 141.7)
+    pop(legend, t, 136.4, 141.7)
     if (!phase3) {
-      idle.style.width = W * 0.344 * tw(t, 145.6, 1.0) + 'px'
-      outS.style.left = W * 0.344 * tw(t, 145.6, 1.0) + 'px'
-      outS.style.width = W * 0.656 * tw(t, 145.8, 1.0) + 'px'
+      idle.style.width = W * 0.344 * tw(t, 135.6, 1.0) + 'px'
+      outS.style.left = W * 0.344 * tw(t, 135.6, 1.0) + 'px'
+      outS.style.width = W * 0.656 * tw(t, 135.8, 1.0) + 'px'
       loss.style.width = '0px'
       bond.style.left = PX + PW + 24 + 'px'; bond.style.width = '180px'
     } else {
       // phase 3: a default — the bond slides into the pool and covers part; the rest is written off
-      const m = tw(t, 158.2, 1.0)
+      const m = tw(t, 148.2, 1.0)
       idle.style.width = W * 0.42 + 'px'
-      outS.style.left = W * 0.42 + 'px'; outS.style.width = W * 0.58 * (1 - tw(t, 159.4, 0.6)) + 'px'
-      loss.style.left = W * 0.75 + 'px'; loss.style.width = W * 0.25 * tw(t, 159.4, 0.6) + 'px'
+      outS.style.left = W * 0.42 + 'px'; outS.style.width = W * 0.58 * (1 - tw(t, 149.4, 0.6)) + 'px'
+      loss.style.left = W * 0.75 + 'px'; loss.style.width = W * 0.25 * tw(t, 149.4, 0.6) + 'px'
       bond.style.left = lerp(PX + PW + 24, PX + 4 + W * 0.42, m) + 'px'
       bond.style.width = lerp(180, W * 0.33, m) + 'px'
       bond.style.height = lerp(PH, PH - 8, m) + 'px'; bond.style.top = lerp(PY, PY + 4, m) + 'px'
     }
-    pop(coverLab, t, 159.6, 164.5); pop(lossLab, t, 159.8, 164.5)
+    pop(coverLab, t, 149.6, 153.7); pop(lossLab, t, 149.8, 153.7)
     // phase 2: the record
     const ln = chart.querySelector('.ln')
-    ln.style.strokeDasharray = '100'; ln.style.strokeDashoffset = 100 * (1 - tw(t, 152.3, 1.5))
-    pop(chart, t, 152.15, 156.3)
-    chart.querySelector('.area').style.opacity = tw(t, 153.6, 0.6, E.std)
-    ticks.forEach((k, i) => pop(k, t, 152.8 + i * 0.4, 156.3))
+    ln.style.strokeDasharray = '100'; ln.style.strokeDashoffset = 100 * (1 - tw(t, 142.3, 1.5))
+    pop(chart, t, 142.15, 146.3)
+    chart.querySelector('.area').style.opacity = tw(t, 143.6, 0.6, E.std)
+    ticks.forEach((k, i) => pop(k, t, 142.8 + i * 0.4, 146.3))
     lines.forEach(([l, a, b]) => showWords(l, t, a, b))
   }
 })
 
 // =====================================================================
-// CLOSING 165–180 — three lines on ink, then the end card on salmon
+// IMPACT 154–166 (ink) — who it helps, one column per group
 // =====================================================================
-scene(165, 180, (L, H) => {
-  const trip = [
-    ['Not only for big capital.', 165.4, 167.9, 'var(--paper)'],
-    ['Everyone, together.', 168.4, 170.9, 'var(--paper)'],
-    ['Powering P2P markets.', 171.4, 174.2, 'var(--upink)'],
-  ].map(([s, a, b, c]) => [words(L, s, 'abs center h1', `top:470px;color:${c}`), a, b])
+scene(154, 166, (L, H) => {
+  const cols = [
+    ['Merchants', 'Fill more orders and grow.'],
+    ['Backers', 'Earn without running a desk.'],
+    ['P2P markets', 'More liquidity where it’s needed.'],
+  ].map(([a, b], i) => {
+    const x = 200 + i * 560
+    const g = box(L, x, 300, 440, 420)
+    box(g, 0, 190, 440, null, '', a).style.cssText += 'color:var(--paper);font-size:52px;font-weight:800;letter-spacing:-0.025em'
+    box(g, 0, 262, 420, null, '', b).style.cssText += 'color:rgb(243 220 203 / 0.78);font-size:36px;font-weight:600;line-height:1.2'
+    return g
+  })
+  // merchants: their capital meter grows past what they could hold alone
+  const meter = box(cols[0], 0, 40, 400, 70); meter.style.cssText += 'border:4px solid var(--paper);border-radius:10px;overflow:hidden'
+  const mFill = box(meter, 0, 0, 0, 62); mFill.style.background = 'var(--paper)'
+  const mMore = box(meter, 0, 0, 0, 62); mMore.style.background = 'var(--upink)'
+  // backers: a row of backers, each turning green as they earn
+  const dots = Array.from({ length: 6 }, (_, k) => {
+    const d = box(cols[1], k * 66, 52, 46, 46); d.style.cssText += 'border-radius:50%;background:var(--paper)'
+    const g = box(d, 0, 0, 46, 46); g.style.cssText += 'border-radius:50%;background:var(--upink)'
+    return { d, g }
+  })
+  // markets: order-book depth bars filling out
+  const bars = [0.55, 0.8, 0.65, 0.95].map((w, k) => {
+    const b = box(cols[2], 0, 30 + k * 26, 400 * w, 16); b.style.cssText += 'border-radius:4px;background:rgb(243 220 203 / 0.85);transform-origin:left'
+    return { b, w }
+  })
+  const caption = words(H, 'Who PoolX helps.', 'line', 'color:var(--paper)')
+  return (t) => {
+    const out = 165.4
+    showWords(caption, t, 154.3, 165.2)
+    cols.forEach((c, i) => pop(c, t, 154.4 + i * 3.2, out))
+    const base = 0.4 * tw(t, 154.7, 0.6)
+    mFill.style.width = 392 * base + 'px'
+    mMore.style.left = 392 * base + 'px'; mMore.style.width = 392 * 0.6 * tw(t, 155.5, 1.0) + 'px'
+    dots.forEach((o, k) => set(o.g, { o: tw(t, 158.0 + k * 0.12, 0.4, E.std) }))
+    bars.forEach((o, k) => set(o.b, { sx: lerp(0.3, 1, tw(t, 161.1 + k * 0.12, 0.9)) }))
+  }
+})
+
+// =====================================================================
+// CLOSING 166–178 — one line on ink, then the end card on salmon
+// =====================================================================
+scene(166, 178, (L, H) => {
+  const line = words(L, 'Not only for big capital.', 'abs center h1', 'top:470px;color:var(--paper)')
   const mark = box(L, 860, 300, 200, 200, '', markSvg('var(--ink)', ['var(--paper)', 'var(--paper)', 'var(--idle)'], 200))
   mark.querySelector('.mk-frame').setAttribute('fill', 'var(--ink)')
   mark.querySelectorAll('.mk-b').forEach((b) => (b.style.transform = 'scaleY(1)'))
@@ -561,9 +605,9 @@ scene(165, 180, (L, H) => {
   const tag = words(L, 'Community-powered liquidity for P2P trading.', 'abs center', 'top:704px;font-size:42px;font-weight:600;color:var(--ink2)')
   const sol = words(L, 'Built on Solana', 'abs center cap', 'top:786px;font-size:28px;color:var(--ink3)')
   return (t) => {
-    trip.forEach(([l, a, b]) => showWords(l, t, a, b))
-    pop(mark, t, 174.8)
-    showWords(word, t, 175.1, 1e9); showWords(tag, t, 175.6, 1e9, 0.08); showWords(sol, t, 176.0, 1e9)
+    showWords(line, t, 166.4, 170.0)
+    pop(mark, t, 170.6)
+    showWords(word, t, 170.9, 1e9); showWords(tag, t, 171.4, 1e9, 0.08); showWords(sol, t, 171.8, 1e9)
   }
 })
 
@@ -580,11 +624,11 @@ window.renderAt = function (t) {
     if (on) s.upd(t)
   }
   renderBrand(t)
-  fadeEl.style.opacity = tw(t, 179.2, 0.8, E.std)
+  fadeEl.style.opacity = tw(t, 177.2, 0.8, E.std)
 }
 window.SECTIONS = [
   ['01-problem', 0, 25], ['02-intro', 25, 45], ['03-how-it-works', 45, 70],
-  ['05-why-solana', 110, 145], ['06-trust', 145, 165], ['07-closing', 165, 180],
+  ['05-why-solana', 110, 135], ['06-trust', 135, 154], ['07-impact', 154, 166], ['08-closing', 166, 178],
 ]
 
 // ---------- preview player (not used when rendering) ----------
@@ -604,7 +648,7 @@ if (!params.has('render')) {
       if (playing) t += (now - last) / 1000
       last = now
       if (t >= 70 && t < 110) t = 110 // the demo clip goes here
-      if (t > 180) t = 0
+      if (t > 178) t = 0
       window.renderAt(t)
       requestAnimationFrame(loop)
     }
