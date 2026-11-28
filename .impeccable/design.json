@@ -1,0 +1,188 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-28T00:00:00Z",
+  "title": "Design System: PoolX",
+  "extensions": {
+    "colorMeta": {
+      "paper": { "role": "neutral", "displayName": "Market-Page Salmon", "canonical": "#f3dccb", "tonalRamp": ["#1c1714", "#4a3a31", "#6b5246", "#a97c62", "#cda288", "#e2bea6", "#f3dccb", "#f8eadf"] },
+      "paper-lift": { "role": "neutral", "displayName": "Lifted Newsprint", "canonical": "#f8eadf", "tonalRamp": ["#1c1714", "#4a3a31", "#6b5246", "#a97c62", "#cda288", "#e2bea6", "#f3dccb", "#f8eadf"] },
+      "paper-deep": { "role": "neutral", "displayName": "Folded Salmon", "canonical": "#ebcdb8", "tonalRamp": ["#1c1714", "#4a3a31", "#6b5246", "#a97c62", "#cda288", "#e2bea6", "#ebcdb8", "#f8eadf"] },
+      "paper-band": { "role": "neutral", "displayName": "Header Band", "canonical": "#e2bea6", "tonalRamp": ["#1c1714", "#4a3a31", "#6b5246", "#a97c62", "#cda288", "#e2bea6", "#f3dccb", "#f8eadf"] },
+      "rule": { "role": "neutral", "displayName": "Hairline Rule", "canonical": "#cda288", "tonalRamp": ["#1c1714", "#4a3a31", "#6b5246", "#a97c62", "#cda288", "#e2bea6", "#f3dccb", "#f8eadf"] },
+      "rule-strong": { "role": "neutral", "displayName": "Column Rule", "canonical": "#a97c62", "tonalRamp": ["#1c1714", "#4a3a31", "#6b5246", "#a97c62", "#cda288", "#e2bea6", "#f3dccb", "#f8eadf"] },
+      "ink": { "role": "primary", "displayName": "Press Ink", "canonical": "#1c1714", "tonalRamp": ["#1c1714", "#352b25", "#4a3a31", "#6b5246", "#a97c62", "#cda288", "#e2bea6", "#f8eadf"] },
+      "ink-hover": { "role": "primary", "displayName": "Pressed Ink", "canonical": "#352b25", "tonalRamp": ["#1c1714", "#352b25", "#4a3a31", "#6b5246", "#a97c62", "#cda288", "#e2bea6", "#f8eadf"] },
+      "ink-2": { "role": "neutral", "displayName": "Byline Brown", "canonical": "#4a3a31", "tonalRamp": ["#1c1714", "#4a3a31", "#6b5246", "#a97c62", "#cda288", "#e2bea6", "#f3dccb", "#f8eadf"] },
+      "ink-3": { "role": "neutral", "displayName": "Footnote Umber", "canonical": "#6b5246", "tonalRamp": ["#1c1714", "#4a3a31", "#6b5246", "#a97c62", "#cda288", "#e2bea6", "#f3dccb", "#f8eadf"] },
+      "idle": { "role": "neutral", "displayName": "Idle Tan", "canonical": "#c69a7d", "tonalRamp": ["#140802", "#391d08", "#5d381d", "#7f573c", "#a2785c", "#c69a7e", "#e0c2af", "#f6ece6"] },
+      "bond": { "role": "primary", "displayName": "Bond (Press Ink)", "canonical": "#1c1714", "tonalRamp": ["#1c1714", "#352b25", "#4a3a31", "#6b5246", "#a97c62", "#cda288", "#e2bea6", "#f8eadf"] },
+      "out": { "role": "secondary", "displayName": "Merchant Indigo", "canonical": "oklch(43.1% 0.184 281.4)", "tonalRamp": ["#080524", "#20135f", "#3a2998", "#554ac5", "#736eec", "#9698ff", "#bfc3fe", "#ebedff"] },
+      "out-wash": { "role": "secondary", "displayName": "Indigo Wash", "canonical": "#d6c8e3", "tonalRamp": ["#080524", "#20135f", "#3a2998", "#554ac5", "#736eec", "#9698ff", "#bfc3fe", "#ebedff"] },
+      "out-ink": { "role": "secondary", "displayName": "Deep Indigo", "canonical": "#241a66", "tonalRamp": ["#080524", "#20135f", "#3a2998", "#554ac5", "#736eec", "#9698ff", "#bfc3fe", "#ebedff"] },
+      "up": { "role": "tertiary", "displayName": "Market Green", "canonical": "oklch(45.9% 0.097 162.2)", "tonalRamp": ["#000f07", "#012d1d", "#024f34", "#1c7250", "#469471", "#76b596", "#acd4bf", "#e5f2eb"] },
+      "up-wash": { "role": "tertiary", "displayName": "Green Wash", "canonical": "#d3dcc3", "tonalRamp": ["#000f07", "#012d1d", "#024f34", "#1c7250", "#469471", "#76b596", "#acd4bf", "#e5f2eb"] },
+      "down": { "role": "tertiary", "displayName": "Loss Red", "canonical": "oklch(48.7% 0.176 29.1)", "tonalRamp": ["#1e0101", "#4d0101", "#810001", "#af251b", "#d55041", "#f08070", "#feb3a8", "#fee9e6"] },
+      "down-hover": { "role": "tertiary", "displayName": "Pressed Red", "canonical": "#8e1a12", "tonalRamp": ["#1e0101", "#4d0101", "#810001", "#af251b", "#d55041", "#f08070", "#feb3a8", "#fee9e6"] },
+      "down-wash": { "role": "tertiary", "displayName": "Red Wash", "canonical": "#f5d3c6", "tonalRamp": ["#1e0101", "#4d0101", "#810001", "#af251b", "#d55041", "#f08070", "#feb3a8", "#fee9e6"] },
+      "down-ink": { "role": "tertiary", "displayName": "Deep Red", "canonical": "#5e120c", "tonalRamp": ["#1e0101", "#4d0101", "#810001", "#af251b", "#d55041", "#f08070", "#feb3a8", "#fee9e6"] },
+      "due": { "role": "tertiary", "displayName": "Due Amber", "canonical": "oklch(48.6% 0.111 63.4)", "tonalRamp": ["#150800", "#381e01", "#613602", "#8c5104", "#af7336", "#cd9969", "#e5c2a3", "#f8ece2"] },
+      "due-wash": { "role": "tertiary", "displayName": "Amber Wash", "canonical": "#f5dcb8", "tonalRamp": ["#150800", "#381e01", "#613602", "#8c5104", "#af7336", "#cd9969", "#e5c2a3", "#f8ece2"] },
+      "due-ink": { "role": "tertiary", "displayName": "Deep Amber", "canonical": "#4a2a00", "tonalRamp": ["#150800", "#381e01", "#613602", "#8c5104", "#af7336", "#cd9969", "#e5c2a3", "#f8ece2"] }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "The quoted share price on vault and merchant-desk headers; 40px under 760px." },
+      "headline": { "displayName": "Headline", "purpose": "Vault or desk name; 28px under 760px." },
+      "headline-page": { "displayName": "Page Headline", "purpose": "Page titles such as Vaults; 26px under 760px." },
+      "title": { "displayName": "Title", "purpose": "Panel headings." },
+      "section-head": { "displayName": "Section Head", "purpose": "Archivo Narrow, uppercase: section titles over a 1px ink rule." },
+      "column-head": { "displayName": "Column Head", "purpose": "Archivo Narrow, uppercase: quote and history table heads." },
+      "body": { "displayName": "Body", "purpose": "Running text, tabular figures on." },
+      "lede": { "displayName": "Lede", "purpose": "Page intro under the title, max 62ch." },
+      "figure": { "displayName": "Figure", "purpose": "Share price in table rows; facts run 18px." },
+      "amount": { "displayName": "Amount", "purpose": "Typed amounts in fields." },
+      "button": { "displayName": "Button", "purpose": "Button labels; 13px on small buttons." },
+      "label": { "displayName": "Label", "purpose": "Uppercase field labels, Max chip, Devnet tag." },
+      "caption": { "displayName": "Caption", "purpose": "Tags (650), legends, hints and meta lines." }
+    },
+    "shadows": [
+      { "name": "toast-lift", "value": "0 10px 30px -10px rgb(28 23 20 / 0.6)", "purpose": "Transaction toasts floating above the page." },
+      { "name": "modal-lift", "value": "0 20px 60px -20px rgb(28 23 20 / 0.5)", "purpose": "Wallet-adapter modal re-dressed in paper." },
+      { "name": "input-focus-halo", "value": "0 0 0 3px rgb(28 23 20 / 0.16)", "purpose": "Amount field focus, with the border turning ink." },
+      { "name": "mobile-nav-active-rule", "value": "inset 0 3px 0 #1c1714", "purpose": "A 3px ink rule across the top of the active bottom-nav tab; a rule, not a lift." }
+    ],
+    "motion": [
+      { "name": "ease-out-expo", "value": "cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "All state and data transitions." },
+      { "name": "button-press", "value": "160ms", "purpose": "Button background and 1px press." },
+      { "name": "toast-in", "value": "260ms", "purpose": "Toast rises 8px and fades in." },
+      { "name": "capacity-fill", "value": "500ms", "purpose": "Capacity meter drawn fill." },
+      { "name": "tape-segment", "value": "600ms", "purpose": "Capital tape segments resize." },
+      { "name": "row-hover", "value": "120ms ease-out", "purpose": "Quote-table row hover." },
+      { "name": "reduced-motion", "value": "0.01ms", "purpose": "All animation and transition durations under prefers-reduced-motion." }
+    ],
+    "breakpoints": [
+      { "name": "stack", "value": "960px" },
+      { "name": "phone", "value": "760px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Inked solid button for the main action: Connect wallet, Deposit, Draw.",
+      "html": "<button class=\"ds-btn\">Deposit</button>",
+      "css": ".ds-btn { font-family: var(--font); font-weight: 600; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 38px; padding: 0 16px; border-radius: var(--radius); border: 1px solid var(--ink); background: var(--ink); color: var(--paper-lift); cursor: pointer; white-space: nowrap; transition: background 160ms cubic-bezier(0.16, 1, 0.3, 1), transform 160ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-btn:hover { background: #352b25; } .ds-btn:active { transform: translateY(1px); } .ds-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; } .ds-btn:disabled { cursor: not-allowed; background: var(--paper-band); border-color: var(--paper-band); color: var(--ink-3); }"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Outlined secondary action: Get test USDC, Open a merchant vault.",
+      "html": "<button class=\"ds-btn-ghost\">Get test USDC</button>",
+      "css": ".ds-btn-ghost { font-family: var(--font); font-weight: 600; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; height: 38px; padding: 0 16px; border-radius: var(--radius); border: 1px solid var(--rule-strong); background: transparent; color: var(--ink); cursor: pointer; white-space: nowrap; transition: background 160ms cubic-bezier(0.16, 1, 0.3, 1), transform 160ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-btn-ghost:hover { background: var(--paper-deep); } .ds-btn-ghost:active { transform: translateY(1px); } .ds-btn-ghost:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }"
+    },
+    {
+      "name": "Danger Button",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Loss-red action, used for liquidating an overdue draw's bond to backers.",
+      "html": "<button class=\"ds-btn-danger\">Liquidate bond to backers</button>",
+      "css": ".ds-btn-danger { font-family: var(--font); font-weight: 600; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; height: 38px; padding: 0 16px; border-radius: var(--radius); border: 1px solid var(--down); background: var(--down); color: var(--paper-lift); cursor: pointer; white-space: nowrap; transition: background 160ms cubic-bezier(0.16, 1, 0.3, 1), transform 160ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-btn-danger:hover { background: #8e1a12; } .ds-btn-danger:active { transform: translateY(1px); } .ds-btn-danger:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }"
+    },
+    {
+      "name": "Amount Field",
+      "kind": "input",
+      "refersTo": "input-amount",
+      "description": "Labelled USDC amount input with unit and Max chip; ink border and halo on focus.",
+      "html": "<div class=\"ds-field\"><label class=\"ds-field-label\" for=\"ds-amt\">Amount to deposit</label><div class=\"ds-input-wrap\"><input id=\"ds-amt\" class=\"ds-input\" inputmode=\"decimal\" placeholder=\"0.00\"><span class=\"ds-unit\">USDC</span><button type=\"button\" class=\"ds-max\">Max</button></div><span class=\"ds-hint\">You have $5,000.00 test USDC.</span></div>",
+      "css": ".ds-field { display: grid; gap: 6px; font-family: var(--font); } .ds-field-label { font-size: 12px; font-weight: 650; letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-2); } .ds-input-wrap { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 12px; background: var(--paper-lift); border: 1px solid var(--rule-strong); border-radius: var(--radius); } .ds-input-wrap:focus-within { border-color: var(--ink); box-shadow: 0 0 0 3px rgb(28 23 20 / 0.16); } .ds-input { font: inherit; font-size: 17px; font-weight: 550; font-variant-numeric: tabular-nums; border: 0; background: transparent; color: var(--ink); outline: none; width: 100%; min-width: 0; } .ds-input::placeholder { color: #8f7262; font-weight: 450; } .ds-unit { color: var(--ink-3); font-size: 13px; font-weight: 600; } .ds-max { font: inherit; font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; border: 0; background: var(--paper-deep); color: var(--ink-2); border-radius: 4px; padding: 4px 8px; cursor: pointer; } .ds-max:hover { background: var(--paper-band); color: var(--ink); } .ds-max:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; } .ds-hint { font-size: 13px; color: var(--ink-3); }"
+    },
+    {
+      "name": "Status Tags",
+      "kind": "chip",
+      "refersTo": "tag-open",
+      "description": "Pill status with a dot; each signal colour carries one meaning. Indigo only for money out with a merchant.",
+      "html": "<div class=\"ds-tags\"><span class=\"ds-tag ds-tag-open\">Open for deposits</span><span class=\"ds-tag ds-tag-out\">Out with merchant · due in 3d</span><span class=\"ds-tag ds-tag-due\">Due in 2h</span><span class=\"ds-tag ds-tag-down\">Defaulted</span><span class=\"ds-tag ds-tag-muted\">Frozen by risk team</span><span class=\"ds-tier\">T2</span></div>",
+      "css": ".ds-tags { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-family: var(--font); } .ds-tag { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 650; border-radius: 999px; padding: 2px 10px 2px 8px; white-space: nowrap; line-height: 20px; } .ds-tag::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; } .ds-tag-open { color: var(--up); background: var(--up-wash); } .ds-tag-out { color: var(--out); background: var(--out-wash); } .ds-tag-due { color: var(--due); background: var(--due-wash); } .ds-tag-down { color: var(--down); background: var(--down-wash); } .ds-tag-muted { color: var(--ink-2); background: var(--paper-deep); } .ds-tier { font-size: 12px; font-weight: 700; letter-spacing: 0.04em; border: 1px solid var(--rule-strong); border-radius: 4px; padding: 1px 6px; color: var(--ink); }"
+    },
+    {
+      "name": "Top Bar",
+      "kind": "nav",
+      "refersTo": "topbar",
+      "description": "Sticky Header Band bar with a 2px ink rule beneath; active tab carries a 3px ink underline.",
+      "html": "<header class=\"ds-topbar\"><a class=\"ds-wordmark\" href=\"#\"><svg width=\"26\" height=\"26\" viewBox=\"0 0 32 32\" aria-hidden=\"true\"><rect width=\"32\" height=\"32\" rx=\"7\" fill=\"#1c1714\"/><rect x=\"6\" y=\"19\" width=\"6\" height=\"7\" fill=\"#f3dccb\"/><rect x=\"13\" y=\"13\" width=\"6\" height=\"13\" fill=\"#f3dccb\"/><rect x=\"20\" y=\"7\" width=\"6\" height=\"19\" fill=\"#c69a7d\"/></svg>PoolX</a><nav class=\"ds-nav\"><a class=\"ds-nav-link ds-active\" href=\"#\">Vaults</a><a class=\"ds-nav-link\" href=\"#\">Portfolio</a><a class=\"ds-nav-link\" href=\"#\">Merchant desk</a></nav><span class=\"ds-net-tag\">Devnet</span></header>",
+      "css": ".ds-topbar { display: flex; align-items: center; gap: 24px; height: 60px; padding: 0 24px; background: var(--paper-band); color: var(--ink); border-bottom: 2px solid var(--ink); font-family: var(--font); } .ds-wordmark { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 19px; letter-spacing: -0.02em; text-decoration: none; color: var(--ink); } .ds-nav { display: flex; gap: 2px; height: 100%; } .ds-nav-link { display: flex; align-items: center; padding: 0 12px; text-decoration: none; color: var(--ink-2); font-weight: 550; font-size: 15px; border-top: 3px solid transparent; border-bottom: 3px solid transparent; } .ds-nav-link:hover { color: var(--ink); } .ds-nav-link:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; } .ds-nav-link.ds-active { color: var(--ink); font-weight: 700; border-bottom-color: var(--ink); } .ds-net-tag { margin-left: auto; font-size: 11.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); border: 1px solid var(--rule-strong); border-radius: 999px; padding: 3px 10px; }"
+    },
+    {
+      "name": "Panel",
+      "kind": "card",
+      "refersTo": "panel",
+      "description": "Flat Lifted Newsprint container with a hairline border; holds deposit, draw and risk content.",
+      "html": "<div class=\"ds-panel\"><h2 class=\"ds-panel-title\">Risk, plainly</h2><p class=\"ds-panel-body\">If the merchant doesn't repay, their locked bond of <b>$1,000.00</b> goes to backers first. Losses beyond the bond fall on backers.</p><p class=\"ds-note\">Draws can only be sent to the merchant's whitelisted account.</p></div>",
+      "css": ".ds-panel { background: var(--paper-lift); border: 1px solid var(--rule); border-radius: var(--radius-lg); padding: 24px; font-family: var(--font); color: var(--ink); display: grid; gap: 12px; } .ds-panel-title { margin: 0; font-size: 18px; font-weight: 750; letter-spacing: -0.02em; } .ds-panel-body { margin: 0; font-size: 14px; line-height: 1.5; color: var(--ink-2); } .ds-panel-body b { color: var(--ink); } .ds-note { margin: 0; font-size: 13px; color: var(--ink-2); background: var(--paper-deep); border-radius: var(--radius); padding: 10px 12px; }"
+    },
+    {
+      "name": "Capital Tape",
+      "kind": "custom",
+      "refersTo": "capital-tape",
+      "description": "Signature: one ruled bar of idle tan and merchant indigo, with the locked bond as a separate ink block.",
+      "html": "<div class=\"ds-tape\"><div class=\"ds-tape-bar\" role=\"img\" aria-label=\"Idle $3,200, out with merchant $4,800, bond locked $2,000\"><div class=\"ds-tape-pool\"><div class=\"ds-tape-seg ds-tape-idle\" style=\"flex-grow:3200\"></div><div class=\"ds-tape-seg ds-tape-out\" style=\"flex-grow:4800\"></div></div><div class=\"ds-tape-bond\" style=\"flex-basis:20%\"></div></div><div class=\"ds-tape-legend\"><span><i style=\"background:var(--idle)\"></i>Idle <b>$3,200.00</b></span><span><i style=\"background:var(--out)\"></i>Out with merchant <b>$4,800.00</b></span><span><svg width=\"12\" height=\"12\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"><rect x=\"3\" y=\"7\" width=\"10\" height=\"7\" rx=\"1.5\" fill=\"currentColor\"/><path d=\"M5.5 7V5a2.5 2.5 0 0 1 5 0v2\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/></svg>Bond, locked <b>$2,000.00</b></span></div></div>",
+      "css": ".ds-tape { display: grid; gap: 8px; font-family: var(--font); font-variant-numeric: tabular-nums; } .ds-tape-bar { display: flex; align-items: stretch; gap: 6px; height: 34px; } .ds-tape-pool { display: flex; flex: 1; border: 1px solid var(--ink); border-radius: 3px; overflow: hidden; background: var(--paper-lift); } .ds-tape-seg { height: 100%; min-width: 0; transition: flex-grow 600ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-tape-idle { background: var(--idle); } .ds-tape-out { background: var(--out); } .ds-tape-bond { background: var(--bond); border-radius: 3px; min-width: 10px; } .ds-tape-legend { display: flex; flex-wrap: wrap; gap: 6px 24px; font-size: 14px; color: var(--ink-2); } .ds-tape-legend span { display: inline-flex; align-items: center; gap: 6px; } .ds-tape-legend i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; } .ds-tape-legend b { color: var(--ink); }"
+    },
+    {
+      "name": "Quote Table",
+      "kind": "custom",
+      "refersTo": "quote-table-head",
+      "description": "The board: condensed-caps heads on Header Band, ruled rows, right-aligned tabular figures, signal-coloured change.",
+      "html": "<table class=\"ds-quotes\"><thead><tr><th>Vault</th><th>Share price</th><th>Pool</th><th>Record</th></tr></thead><tbody><tr><td><a class=\"ds-vault-name\" href=\"#\">Ikeja Night Desk</a><div class=\"ds-vault-sub\"><span class=\"ds-tier\">T2</span><span>14cq…WS9p</span></div></td><td><div class=\"ds-price\">1.0412</div><div class=\"ds-chg ds-up\">+4.12%</div></td><td>$8,000.00</td><td><span class=\"ds-up\">4</span> on time</td></tr><tr><td><a class=\"ds-vault-name\" href=\"#\">Yaba Day Desk</a><div class=\"ds-vault-sub\"><span class=\"ds-tier\">T1</span><span>9fRt…a2Lk</span></div></td><td><div class=\"ds-price\">0.9870</div><div class=\"ds-chg ds-down\">-1.30%</div></td><td>$2,500.00</td><td><span class=\"ds-up\">1</span> on time<span class=\"ds-down\"> · 1 default</span></td></tr></tbody></table>",
+      "css": ".ds-quotes { width: 100%; border-collapse: collapse; font-family: var(--font); font-size: 14px; font-variant-numeric: tabular-nums; color: var(--ink); border-top: 2px solid var(--ink); } .ds-quotes th { background: var(--paper-band); font-family: var(--font-cond); font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); text-align: right; padding: 8px 12px; white-space: nowrap; border-bottom: 1px solid var(--rule-strong); } .ds-quotes th:first-child, .ds-quotes td:first-child { text-align: left; } .ds-quotes tbody tr { border-bottom: 1px solid var(--rule); cursor: pointer; transition: background 120ms ease-out; } .ds-quotes tbody tr:hover { background: var(--paper-deep); } .ds-quotes td { padding: 14px 12px; text-align: right; vertical-align: middle; white-space: nowrap; } .ds-vault-name { font-weight: 700; font-size: 15px; text-decoration: none; color: var(--ink); } .ds-vault-name:hover { text-decoration: underline; } .ds-vault-name:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; } .ds-vault-sub { display: flex; gap: 8px; align-items: center; margin-top: 3px; font-size: 12.5px; color: var(--ink-3); } .ds-tier { font-size: 12px; font-weight: 700; letter-spacing: 0.04em; border: 1px solid var(--rule-strong); border-radius: 4px; padding: 1px 6px; color: var(--ink); } .ds-price { font-weight: 700; font-size: 16px; } .ds-chg { font-size: 12.5px; font-weight: 600; } .ds-up { color: var(--up); } .ds-down { color: var(--down); }"
+    },
+    {
+      "name": "Draw Alert",
+      "kind": "custom",
+      "refersTo": "alert-out",
+      "description": "Full-width notice under the vault head: indigo while a draw is out, amber when due soon, red when overdue.",
+      "html": "<div class=\"ds-alerts\"><div class=\"ds-alert ds-alert-out\"><strong>$4,800.00 is out with the merchant</strong>Due back in 3 days. That part of the pool can't be withdrawn until it's repaid.</div><div class=\"ds-alert ds-alert-due\"><strong>$4,800.00 is out with the merchant</strong>Due back in 2 hours.</div><div class=\"ds-alert\"><strong>Repayment is overdue</strong>If it isn't repaid in 2 minutes, anyone can liquidate the bond.</div></div>",
+      "css": ".ds-alerts { display: grid; gap: 12px; font-family: var(--font); } .ds-alert { border: 1px solid var(--down); background: var(--down-wash); color: #5e120c; border-radius: var(--radius-lg); padding: 16px 24px; font-size: 15px; line-height: 1.5; } .ds-alert strong { display: block; font-size: 16px; } .ds-alert-due { border-color: var(--due); background: var(--due-wash); color: #4a2a00; } .ds-alert-out { border-color: var(--out); background: var(--out-wash); color: #241a66; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Salmon Quote Sheet",
+    "overview": "PoolX is drawn as a market-data page from a pink business daily. Every merchant vault is a listed counter: a name, a tier, a share price with its change since start, the pool size, a ruled bar showing where the money sits, the track record and a status, all on one row. The whole shell lives on one salmon newsprint ramp, from the lifted paper of a panel to the deeper band of a table head, and ink does the rest: text, buttons, rules and the locked bond. There is no white surface and no grey anywhere.\n\nThe page is dense in the way a quotes page is dense: tabular figures, right-aligned numbers, hairline rules between rows, thicker ink rules opening each block. Colour is never decoration. Green means gain or on time, red means loss or overdue, amber means due soon or late, and one indigo means money that is out with a merchant right now. Because the colours each do one job, a backer can read a row without a legend once they have read one.\n\nThe build refuses two pictures named in its direction: the neon-on-black DeFi dashboard and the white, purple-card savings app. On phones the quote table breaks into one full-width block per vault, and the navigation drops to a bottom band on the same paper.",
+    "keyCharacteristics": [
+      "One salmon tonal ramp owns every surface; ink (#1c1714) is the only dark.",
+      "Archivo at normal width for UI, Archivo Narrow in tracked caps for column heads and section titles.",
+      "Tabular figures everywhere, set on the root.",
+      "Ruled, flat paper: 2px ink rules open blocks, 1px salmon rules separate rows, no card shadows.",
+      "Indigo is reserved for money out with a merchant and nothing else.",
+      "Signature: the capital tape (idle | out | bond) and the share-price step chart with repay and default ticks."
+    ],
+    "rules": [
+      { "name": "The Indigo Reservation Rule", "body": "Merchant Indigo marks money that is out with a merchant and nothing else: not links, not focus, not selection, not pending states, not brand.", "section": "colors" },
+      { "name": "The One Paper Rule", "body": "Every surface comes from the salmon ramp (#f8eadf to #e2bea6). No white, no grey, no second background family.", "section": "colors" },
+      { "name": "The One Meaning Rule", "body": "Green, red and amber are market signals. Each always means the same thing on every screen, and none is used for emphasis or decoration.", "section": "colors" },
+      { "name": "The Column Head Rule", "body": "Archivo Narrow appears only in uppercase, tracked 0.06em, on table column heads and section titles. It is never used for body, buttons or figures.", "section": "typography" },
+      { "name": "The Tabular Figures Rule", "body": "Numbers are set with tabular figures (set on the root) and right-aligned in tables, so every price, pool and count lines up down the column.", "section": "typography" },
+      { "name": "The Flat Paper Rule", "body": "Panels, tables and cards never cast shadows. If something needs to stand out on the page, give it a deeper tone or an ink rule.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do build every surface from the salmon ramp: Market-Page Salmon (#f3dccb) ground, Lifted Newsprint (#f8eadf) panels and inputs, Folded Salmon (#ebcdb8) hover and notes, Header Band (#e2bea6) bars and table heads.",
+      "Do open a major block with a 2px ink rule and separate rows with 1px Hairline Rules (#cda288).",
+      "Do use Merchant Indigo (#4636b0) for money out with a merchant, wherever that money is shown: tape, meter, tag, alert, summary figure.",
+      "Do set every number in tabular figures and right-align numeric table columns.",
+      "Do set column heads and section titles in Archivo Narrow, uppercase, 0.06em tracking.",
+      "Do show where the money is with the capital tape (idle | out | bond) wherever a vault is listed or opened.",
+      "Do keep the bond in ink, apart from the pool, with a lock in its legend.",
+      "Do ease state changes on cubic-bezier(0.16, 1, 0.3, 1) and honour reduced motion."
+    ],
+    "donts": [
+      "Don't use Merchant Indigo for links, focus, selection, pending states, brand or decoration.",
+      "Don't introduce white, grey or any second background family.",
+      "Don't drift toward a neon-on-black DeFi dashboard or a white, purple-card savings app.",
+      "Don't put shadows on panels, tables or cards; shadows are for toasts and the wallet modal only.",
+      "Don't use green, red or amber for anything but gain or on time, loss or overdue, and due soon or late.",
+      "Don't use Archivo Narrow for body text, buttons or figures.",
+      "Don't let the top bar become an ink masthead; it stays on Header Band with an ink rule beneath."
+    ]
+  }
+}
