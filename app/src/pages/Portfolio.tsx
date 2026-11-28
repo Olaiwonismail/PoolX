@@ -7,6 +7,9 @@ import type { Position } from '../lib/data'
 import { FaucetButton, Skeleton, StatusTag } from '../components/ui'
 import { fmtPct, fmtPrice, fmtUsd } from '../lib/format'
 
+/** Share maths leaves fractions of a cent after a deposit; round so a fresh position reads $0.00, not −$0.00. */
+const toCents = (baseUnits: number) => Math.round(baseUnits / 10_000) * 10_000
+
 export function Portfolio() {
   const { program, canSign, vaults, version } = useChain()
   const { setVisible } = useWalletModal()
@@ -47,7 +50,7 @@ export function Portfolio() {
 
   const total = positions?.reduce((s, p) => s + p.value, 0) ?? 0
   const known = positions?.filter((p) => p.netDeposited !== null) ?? []
-  const gain = known.reduce((s, p) => s + (p.value - (p.netDeposited ?? 0)), 0)
+  const gain = toCents(known.reduce((s, p) => s + (p.value - (p.netDeposited ?? 0)), 0))
 
   return (
     <div className="page">
@@ -65,7 +68,7 @@ export function Portfolio() {
             </span>
             <span>
               <b className={gain > 0 ? 'up' : gain < 0 ? 'down' : undefined}>
-                {gain >= 0 ? '+' : '−'}
+                {gain > 0 ? '+' : gain < 0 ? '−' : ''}
                 {fmtUsd(Math.abs(gain))}
               </b>{' '}
               earned
@@ -108,7 +111,7 @@ export function Portfolio() {
                   </tr>
                 ))
               : positions.map((p) => {
-                  const earned = p.netDeposited === null ? null : p.value - p.netDeposited
+                  const earned = p.netDeposited === null ? null : toCents(p.value - p.netDeposited)
                   const href = `/vault/${p.vault.address.toBase58()}`
                   return (
                     <tr key={href} onClick={() => navigate(href)}>
@@ -123,10 +126,12 @@ export function Portfolio() {
                       <td data-col="value">
                         <b>{fmtUsd(p.value)}</b>
                       </td>
-                      <td data-col="earned" className={earned === null ? 'muted' : earned >= 0 ? 'up' : 'down'}>
+                      <td data-col="earned" className={earned === null || earned === 0 ? 'muted' : earned > 0 ? 'up' : 'down'}>
                         {earned === null
                           ? 'History unavailable'
-                          : `${earned >= 0 ? '+' : '−'}${fmtUsd(Math.abs(earned))}${
+                          : earned === 0
+                            ? fmtUsd(0)
+                            : `${earned > 0 ? '+' : '−'}${fmtUsd(Math.abs(earned))}${
                               p.netDeposited ? ` (${fmtPct(earned / p.netDeposited)})` : ''
                             }`}
                       </td>

@@ -406,6 +406,10 @@ function BackerPanel({ v }: { v: VaultView }) {
             <dt>Your position</dt>
             <dd>{fmtUsd(myValue)}</dd>
           </div>
+          <div>
+            <dt>Shares</dt>
+            <dd>{(shares / 1e6).toLocaleString('en-US', { maximumFractionDigits: 2 })}</dd>
+          </div>
           {tab === 'withdraw' && withdrawableValue < myValue && (
             <div>
               <dt>Withdrawable now</dt>

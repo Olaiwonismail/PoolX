@@ -21,3 +21,4 @@ Thumbs.db
 
 # Demo keypairs created by the seed script
 app/scripts/.demo-keys/
+recordings/
