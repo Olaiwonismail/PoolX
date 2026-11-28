@@ -10,7 +10,7 @@ Built for the **Dev3pack Global Hackathon** (27–29 Nov 2026). Runs on **Solana
 
 [![PoolX demo film: click to watch](docs/media/poolx-demo-poster.jpg)](docs/media/poolx-demo-film.mp4)
 
-- **[3-minute demo film](docs/media/poolx-demo-film.mp4):** the problem, how PoolX works, and the live app on devnet (silent cut).
+- **[3-minute demo film](docs/media/poolx-demo-film.mp4):** the problem, how PoolX works, the live app on devnet, and who it helps (2:58, AI voiceover).
 - **[App walkthrough](docs/media/poolx-app-walkthrough.mp4)** (about 1 minute): connect a wallet, browse vaults, inspect a vault's bond, deposit USDC, see shares and draw history. A real devnet run.
 - **Devnet program:** [`DYhBUjcLnnwyMQYxPh9EjnXPQRg96yVdDeAw2db9CGEc`](https://explorer.solana.com/address/DYhBUjcLnnwyMQYxPh9EjnXPQRg96yVdDeAw2db9CGEc?cluster=devnet)
 
