@@ -191,6 +191,16 @@ export function VaultPage() {
           <BackerPanel v={v} />
           <div className="panel">
             <h2>Risk, plainly</h2>
+            {v.status === 'defaulted' ? (
+              <div className="stack" style={{ gap: 10, fontSize: 14, color: 'var(--ink-2)' }}>
+                <p>
+                  This merchant missed a repayment. Their bond was paid into the pool for backers, and{' '}
+                  <b style={{ color: 'var(--down)' }}>{fmtUsd(v.acc.totalLosses)}</b> that the bond didn't cover was written
+                  off in the share price.
+                </p>
+                <p>The vault takes no new deposits. Backers can withdraw what is left at the current price.</p>
+              </div>
+            ) : (
             <div className="stack" style={{ gap: 10, fontSize: 14, color: 'var(--ink-2)' }}>
               <p>
                 The merchant trades your capital off-chain on P2P exchanges. If they don't repay, their locked bond of{' '}
@@ -203,6 +213,7 @@ export function VaultPage() {
                 and only to their whitelisted account.
               </p>
             </div>
+            )}
           </div>
         </aside>
       </div>

@@ -15,7 +15,7 @@ const sorters: Record<SortKey, (a: VaultView, b: VaultView) => number> = {
 }
 
 export function Board() {
-  const { vaults, loading, config, error } = useChain()
+  const { vaults, loading, config, error, version } = useChain()
   const navigate = useNavigate()
   const [sort, setSort] = useState<{ key: SortKey; dir: 'asc' | 'desc' }>({ key: 'pool', dir: 'desc' })
 
@@ -53,6 +53,9 @@ export function Board() {
           <p className="lede">
             Back a P2P merchant with USDC. Their bond stays locked on-chain, they can only draw a multiple of it, and the
             profit they return raises your share price.
+          </p>
+          <p className="hint" style={{ marginTop: 8 }}>
+            Devnet demo: these desks are test merchants trading test USDC. No real money moves.
           </p>
         </div>
         <Link className="btn btn-ghost" to="/merchant">
@@ -97,6 +100,10 @@ export function Board() {
                 </span>
                 <span>
                   <b>{fmtUsd(totals.paid)}</b> profit paid to backers
+                </span>
+                <span className="dateline" key={version}>
+                  Prices as at{' '}
+                  {new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZoneName: 'short' })}
                 </span>
               </>
             )}

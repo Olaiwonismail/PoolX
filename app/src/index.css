@@ -17,6 +17,25 @@
     U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
+@font-face {
+  font-family: 'Archivo Narrow';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/fonts/archivo-narrow-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Archivo Narrow';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/fonts/archivo-narrow-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF,
+    U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
 /* One tonal ramp from the market page's salmon paper; colour roles each do one job. */
 :root {
   --paper: #f3dccb;
@@ -43,6 +62,7 @@
   --bond: #1c1714;
 
   --font: 'Archivo', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-cond: 'Archivo Narrow', 'Archivo', system-ui, sans-serif;
   --radius: 6px;
   --radius-lg: 12px;
   --shadow: 0 6px 22px -8px rgb(74 40 20 / 0.28);
@@ -80,7 +100,7 @@ body {
   background: var(--paper);
 }
 ::selection {
-  background: var(--out);
+  background: var(--ink);
   color: var(--paper-lift);
 }
 a {
@@ -92,7 +112,7 @@ a:hover {
   text-decoration-thickness: 2px;
 }
 :focus-visible {
-  outline: 2px solid var(--out);
+  outline: 2px solid var(--ink);
   outline-offset: 2px;
   border-radius: 3px;
 }
@@ -111,8 +131,9 @@ p {
 /* ---------------- shell ---------------- */
 
 .topbar {
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--paper-band);
+  color: var(--ink);
+  border-bottom: 2px solid var(--ink);
   position: sticky;
   top: 0;
   z-index: 20;
@@ -134,7 +155,7 @@ p {
   font-size: 19px;
   letter-spacing: -0.02em;
   text-decoration: none;
-  color: var(--paper);
+  color: var(--ink);
 }
 .wordmark svg {
   display: block;
@@ -149,17 +170,18 @@ p {
   align-items: center;
   padding: 0 var(--s3);
   text-decoration: none;
-  color: #d9bca8;
-  font-weight: 500;
+  color: var(--ink-2);
+  font-weight: 550;
   border-bottom: 3px solid transparent;
   border-top: 3px solid transparent;
 }
 .nav a:hover {
-  color: var(--paper);
+  color: var(--ink);
 }
 .nav a.active {
-  color: var(--paper);
-  border-bottom-color: var(--paper);
+  color: var(--ink);
+  font-weight: 700;
+  border-bottom-color: var(--ink);
 }
 .topbar-right {
   margin-left: auto;
@@ -172,30 +194,15 @@ p {
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: #e8c9b2;
-  border: 1px solid #5a463a;
+  color: var(--ink-2);
+  border: 1px solid var(--rule-strong);
   border-radius: 999px;
   padding: 3px 10px;
   white-space: nowrap;
 }
-.topbar .btn-ghost {
-  color: var(--paper);
-  border-color: #5a463a;
-}
-.topbar .btn-ghost:hover:not(:disabled) {
-  background: #2d241f;
-}
-.topbar .btn-wallet {
-  background: var(--paper);
-  color: var(--ink);
-  border-color: var(--paper);
-}
-.topbar .btn-wallet:hover:not(:disabled) {
-  background: var(--paper-lift);
-}
 .wallet-bal {
   font-size: 13px;
-  color: #d9bca8;
+  color: var(--ink-2);
   white-space: nowrap;
 }
 
@@ -225,9 +232,9 @@ p {
 }
 .footer {
   border-top: 1px solid var(--rule);
-  max-width: 1240px;
+  width: min(1192px, calc(100% - 48px));
   margin: 0 auto;
-  padding: var(--s5);
+  padding: var(--s5) 0;
   color: var(--ink-3);
   font-size: 13px;
   display: flex;
@@ -254,6 +261,7 @@ p {
   color: var(--paper-lift);
   cursor: pointer;
   white-space: nowrap;
+  text-decoration: none;
   transition: background 160ms cubic-bezier(0.16, 1, 0.3, 1), transform 160ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 .btn:hover:not(:disabled) {
@@ -316,7 +324,7 @@ p {
 }
 .input-wrap:focus-within {
   border-color: var(--ink);
-  box-shadow: 0 0 0 3px rgb(70 54 176 / 0.22);
+  box-shadow: 0 0 0 3px rgb(28 23 20 / 0.16);
 }
 .input-wrap input,
 .input-wrap select {
@@ -329,7 +337,7 @@ p {
   outline: none;
   width: 100%;
   min-width: 0;
-  caret-color: var(--out);
+  caret-color: var(--ink);
 }
 .input-wrap input::placeholder {
   color: #8f7262;
@@ -463,6 +471,10 @@ p {
   color: var(--ink);
   font-weight: 700;
 }
+.summary .dateline {
+  margin-left: auto;
+  color: var(--ink-3);
+}
 .summary .out-figure b {
   color: var(--out);
 }
@@ -474,7 +486,8 @@ p {
 }
 .quotes thead th {
   background: var(--paper-band);
-  font-size: 11.5px;
+  font-family: var(--font-cond);
+  font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -682,7 +695,8 @@ p {
   margin-bottom: var(--s6);
 }
 .section-title {
-  font-size: 13px;
+  font-family: var(--font-cond);
+  font-size: 15px;
   font-weight: 750;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -695,6 +709,8 @@ p {
   gap: var(--s3);
 }
 .section-title .aside {
+  font-family: var(--font);
+  font-size: 13px;
   text-transform: none;
   letter-spacing: 0;
   font-weight: 500;
@@ -726,7 +742,6 @@ p {
   border: 1px solid var(--rule);
   border-radius: var(--radius-lg);
   padding: var(--s5);
-  box-shadow: var(--shadow);
 }
 .panel + .panel {
   margin-top: var(--s4);
@@ -803,7 +818,8 @@ p {
   font-size: 14px;
 }
 .history th {
-  font-size: 11.5px;
+  font-family: var(--font-cond);
+  font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -1094,6 +1110,10 @@ p {
   .vault-grid {
     grid-template-columns: minmax(0, 1fr);
   }
+  /* On narrow screens the deposit panel comes right after the quote, before the history. */
+  .vault-grid > aside {
+    order: -1;
+  }
   .facts {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -1113,7 +1133,8 @@ p {
     left: 0;
     right: 0;
     height: 56px;
-    background: var(--ink);
+    background: var(--paper-band);
+    border-top: 2px solid var(--ink);
     justify-content: space-around;
     z-index: 30;
     padding-bottom: env(safe-area-inset-bottom);
@@ -1126,12 +1147,21 @@ p {
     border-top: 3px solid transparent;
   }
   .nav a.active {
-    border-top-color: var(--paper);
+    border-top-color: transparent;
+    background: var(--paper);
+    box-shadow: inset 0 3px 0 var(--ink);
   }
-  .net-tag,
+  .net-tag {
+    font-size: 10.5px;
+    padding: 2px 8px;
+  }
   .wallet-bal,
   .hide-sm {
     display: none;
+  }
+  .summary .dateline {
+    margin-left: 0;
+    width: 100%;
   }
   .page {
     padding: var(--s5) var(--s4) 110px;
@@ -1156,6 +1186,7 @@ p {
     right: 16px;
   }
   .footer {
+    width: calc(100% - 32px);
     padding-bottom: 80px;
   }
 
@@ -1180,8 +1211,24 @@ p {
     padding: 0;
     text-align: left;
   }
+  .quotes td[data-col='name'] {
+    order: 1;
+  }
   .quotes td[data-col='price'] {
+    order: 2;
     text-align: right;
+  }
+  .quotes td[data-col='pool'] {
+    order: 3;
+  }
+  .quotes td[data-col='record'] {
+    order: 4;
+  }
+  .quotes td[data-col='tape'] {
+    order: 5;
+  }
+  .quotes td[data-col='status'] {
+    order: 6;
   }
   .quotes td[data-col='tape'],
   .quotes td[data-col='status'] {
@@ -1201,6 +1248,28 @@ p {
   }
   .cell-tape {
     width: auto;
+  }
+  .positions td[data-col='shares'] {
+    order: 3;
+    font-size: 13px;
+    color: var(--ink-2);
+  }
+  .positions td[data-col='shares']::before {
+    content: 'Shares ';
+    color: var(--ink-3);
+  }
+  .positions td[data-col='value'] {
+    order: 4;
+    text-align: right;
+  }
+  .positions td[data-col='earned'] {
+    order: 5;
+    grid-column: 1 / -1;
+    font-size: 14px;
+  }
+  .positions td[data-col='earned']::before {
+    content: 'Earned ';
+    color: var(--ink-3);
   }
   .history .hide-sm-cell {
     display: none;

@@ -12,10 +12,10 @@ import { faucet } from '../lib/actions'
 export function Logo({ size = 26 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
-      <rect width="32" height="32" rx="7" fill="#f3dccb" />
-      <rect x="6" y="19" width="6" height="7" fill="#1c1714" />
-      <rect x="13" y="13" width="6" height="13" fill="#1c1714" />
-      <rect x="20" y="7" width="6" height="19" fill="#4636b0" />
+      <rect width="32" height="32" rx="7" fill="#1c1714" />
+      <rect x="6" y="19" width="6" height="7" fill="#f3dccb" />
+      <rect x="13" y="13" width="6" height="13" fill="#f3dccb" />
+      <rect x="20" y="7" width="6" height="19" fill="#c69a7d" />
     </svg>
   )
 }
@@ -25,13 +25,13 @@ export function WalletButton() {
   const { setVisible } = useWalletModal()
   if (!publicKey) {
     return (
-      <button className="btn btn-sm btn-wallet" onClick={() => setVisible(true)} disabled={connecting}>
+      <button className="btn btn-sm" onClick={() => setVisible(true)} disabled={connecting}>
         {connecting ? 'Connecting…' : 'Connect wallet'}
       </button>
     )
   }
   return (
-    <button className="btn btn-sm btn-wallet" onClick={() => void disconnect()} title="Disconnect">
+    <button className="btn btn-sm" onClick={() => void disconnect()} title="Disconnect">
       {shortKey(publicKey.toBase58())}
     </button>
   )

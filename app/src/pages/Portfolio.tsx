@@ -92,7 +92,7 @@ export function Portfolio() {
           </div>
         </div>
       ) : (
-        <table className="quotes">
+        <table className="quotes positions">
           <thead>
             <tr>
               <th>Vault</th>
@@ -127,11 +127,11 @@ export function Portfolio() {
                       <td data-col="price">
                         <div className="price">{fmtPrice(p.vault.price)}</div>
                       </td>
-                      <td data-col="pool">{(p.shares / 1e6).toLocaleString('en-US', { maximumFractionDigits: 2 })}</td>
-                      <td data-col="record">
+                      <td data-col="shares">{(p.shares / 1e6).toLocaleString('en-US', { maximumFractionDigits: 2 })}</td>
+                      <td data-col="value">
                         <b>{fmtUsd(p.value)}</b>
                       </td>
-                      <td data-col="tape" className={earned === null ? 'muted' : earned >= 0 ? 'up' : 'down'}>
+                      <td data-col="earned" className={earned === null ? 'muted' : earned >= 0 ? 'up' : 'down'}>
                         {earned === null
                           ? 'History unavailable'
                           : `${earned >= 0 ? '+' : '−'}${fmtUsd(Math.abs(earned))}${

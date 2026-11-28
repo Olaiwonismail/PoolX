@@ -1,5 +1,5 @@
 # Rust / Anchor
-target/
+target
 **/*.rs.bk
 .anchor/
 test-ledger/
