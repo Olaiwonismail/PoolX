@@ -1,0 +1,616 @@
+<!doctype html>
+<!--
+  PoolX — 3-minute hackathon film, motion sections. One composition on one clock: window.renderAt(t).
+  The demo walkthrough (recordings/poolx-backer-walkthrough.mp4 at 1.75x) fills 70–110s; nothing renders there.
+
+  STORYBOARD (absolute seconds; copy is the on-screen line, VO is the user's script)
+  Problem   0–25   salmon → ink.  "P2P trading runs on liquidity." · merchant capital meter fills, 4th order
+                   won't fit → "Not enough capital." · ink: field of idle capital → "Others have idle capital."
+                   → "Few want to run a P2P desk." · split: merchants | people, a broken dashed link.
+  Intro    25–45   link completes in green → "What if they connected?" · TURN: mark draws on, wordmark,
+                   tagline, salmon iris floods from the mark (signature, used once) · mark settles top-left ·
+                   backers send USDC into a verified vault → share price counts 1.0000 → 1.0165.
+  How      45–70   the vault tape builds: collateral locks → backers add USDC, get shares → merchant draws
+                   inside the limit (indigo = money out) → profit returns, price 1.0120 → backers each +1.2%.
+  [Demo    70–110  live app clip]
+  Solana  110–145  ink. "Built on Solana." · four program duties · USDC as the unit · ledger of confirmed
+                   moves (camera push) · "Rules enforced by the program."
+  Trust   145–165  salmon. where the money is · price record draws on · risk: bond absorbs first, rest is loss.
+  Close   165–180  ink. three lines, last in green · salmon end card · fade to black.
+
+  VOCABULARY (applestyle.md §1)
+  text enter  word rise (y 36→0, Decelerated, 110ms/word)      object enter  pop (soft spring, 0.9→1)
+  exit        Accelerated fade + 8px rise, 0.3s                  signature     iris flood at the turn, once
+  camera      3 moves: push through "How" diagram, push onto the ledger, push on the end card
+  palette     grounds salmon #f3dccb / ink #1c1714; ONE accent: market green (#0b6847, #5fd3a0 on ink).
+              Indigo and red appear only as data (money out / loss), as in the app.
+
+  AUDIT (applestyle.md §3)
+  1 enter styles: 2 (word rise, pop) + diagram strokes drawing themselves (logo, chart, links)
+  2 runs without a ≥1.5s hold: 0 (every line holds ≥ 2s)
+  3 bouncy springs: 0 · blurred enters outside the signature: 0 (letter blur only in the turn)
+  4 elements without an animated exit: 0 (hard cuts are ground changes between acts)
+  5 camera moves: 3, each motivated (diagram filling, ledger detail, end card)
+  6 accent colours: 1 (green)
+  7 one sentence: "things rise and settle on paper and ink, and the camera leans in when there is detail."
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>PoolX film</title>
+<style>
+  @font-face { font-family: 'Archivo'; font-weight: 100 900; src: url('../app/public/fonts/archivo-latin.woff2') format('woff2'); }
+  @font-face { font-family: 'Archivo Narrow'; font-weight: 400 700; src: url('../app/public/fonts/archivo-narrow-latin.woff2') format('woff2'); }
+  :root {
+    --paper: #f3dccb; --lift: #f8eadf; --deep: #ebcdb8; --band: #e2bea6; --rule: #cda288; --rule2: #a97c62;
+    --ink: #1c1714; --ink2: #4a3a31; --ink3: #6b5246;
+    --up: #0b6847; --upink: #5fd3a0; --down: #ad2219; --out: #4636b0; --idle: #c69a7d;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #000; overflow: hidden; }
+  #stage { position: relative; width: 1920px; height: 1080px; overflow: hidden; transform-origin: 0 0;
+    font-family: 'Archivo', system-ui, sans-serif; font-variant-numeric: tabular-nums; color: var(--ink);
+    -webkit-font-smoothing: antialiased; }
+  .ground, .layer, #cam, #hud, #iris, #fade { position: absolute; inset: 0; }
+  #ground { background: var(--paper); }
+  #cam { transform-origin: 960px 540px; }
+  #iris { pointer-events: none; }
+  #fade { background: #000; opacity: 0; }
+  .abs { position: absolute; }
+  .w { display: inline-block; margin-right: 0.24em; will-change: transform, opacity; }
+  .w:last-child { margin-right: 0; }
+  .h1 { font-weight: 800; font-size: 128px; line-height: 0.98; letter-spacing: -0.035em; }
+  .line { position: absolute; left: 160px; top: 836px; font-weight: 800; font-size: 76px; line-height: 1; letter-spacing: -0.03em; white-space: nowrap; }
+  .center { left: 0; width: 1920px; text-align: center; }
+  .cap { font-family: 'Archivo Narrow', 'Archivo', sans-serif; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
+  .lbl { font-size: 32px; font-weight: 650; color: var(--ink2); }
+  .pill { border-radius: 999px; display: flex; align-items: center; justify-content: center; font-weight: 650; }
+  .box { border: 4px solid var(--ink); border-radius: 10px; background: var(--lift); overflow: hidden; }
+  .seg { position: absolute; top: 0; bottom: 0; }
+  .glass { background: rgb(243 220 203 / 0.06); border: 1px solid rgb(243 220 203 / 0.16); border-radius: 28px; }
+  .hatch { background: repeating-linear-gradient(45deg, var(--down) 0 6px, transparent 6px 14px); }
+  .dash-h { position: absolute; height: 0; border-top: 5px dashed var(--paper); }
+  .dash-v { position: absolute; width: 0; border-left: 4px dashed var(--ink); }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="ground" class="ground"></div>
+  <div id="cam"></div>
+  <div id="hud"></div>
+  <div id="iris"></div>
+  <div id="fade"></div>
+</div>
+<script>
+// ---------- motion system ----------
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x))
+const lerp = (a, b, p) => a + (b - a) * p
+function bez(x1, y1, x2, y2) {
+  const cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx
+  const cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by
+  const sx = (t) => ((ax * t + bx) * t + cx) * t, sy = (t) => ((ay * t + by) * t + cy) * t
+  const dx = (t) => (3 * ax * t + 2 * bx) * t + cx
+  return (x) => {
+    if (x <= 0) return 0
+    if (x >= 1) return 1
+    let t = x
+    for (let i = 0; i < 10; i++) { const e = sx(t) - x; if (Math.abs(e) < 1e-6) break; const d = dx(t); if (Math.abs(d) < 1e-6) break; t -= e / d }
+    return sy(clamp(t))
+  }
+}
+const E = { std: bez(0.4, 0, 0.2, 1), emph: bez(0.2, 0, 0, 1), dec: bez(0, 0, 0.2, 1), acc: bez(0.4, 0, 1, 1) }
+const soft = (s) => (s <= 0 ? 0 : s >= 1.3 ? 1 : 1 - Math.exp(-5 * s) * Math.cos(1.8 * Math.PI * s))
+const tw = (t, t0, dur, ease = E.emph) => ease(clamp((t - t0) / dur))
+
+const stage = document.getElementById('stage'), groundEl = document.getElementById('ground')
+const camEl = document.getElementById('cam'), hudEl = document.getElementById('hud')
+const irisEl = document.getElementById('iris'), fadeEl = document.getElementById('fade')
+
+function el(tag, cls, parent, html) {
+  const e = document.createElement(tag)
+  if (cls) e.className = cls
+  if (html != null) e.innerHTML = html
+  parent.appendChild(e)
+  return e
+}
+function box(parent, x, y, w, h, cls = '', html) {
+  const e = el('div', 'abs ' + cls, parent, html)
+  e.style.left = x + 'px'; e.style.top = y + 'px'
+  if (w != null) e.style.width = w + 'px'
+  if (h != null) e.style.height = h + 'px'
+  return e
+}
+function set(e, { o = 1, x = 0, y = 0, s = 1, sx, sy, blur = 0 } = {}) {
+  e.style.opacity = o
+  e.style.visibility = o <= 0.001 ? 'hidden' : 'visible'
+  const sc = sx != null || sy != null ? `scale(${sx ?? s},${sy ?? s})` : `scale(${s})`
+  e.style.transform = `translate(${x}px,${y}px) ${sc}`
+  e.style.filter = blur > 0.05 ? `blur(${blur}px)` : 'none'
+}
+// exit factor: 0 before tout, 1 after 0.3s of Accelerated
+const exitP = (t, tout, dur = 0.3) => E.acc(clamp((t - tout) / dur))
+
+// Copy line: words rise in, the line exits with a fade and 8px lift.
+function words(parent, text, cls, css = '') {
+  const d = el('div', cls, parent)
+  d.style.cssText += css
+  const ws = text.split(' ').map((w) => el('span', 'w', d, w))
+  return { d, ws }
+}
+function showWords(L, t, tin, tout, stagger = 0.11) {
+  const ex = exitP(t, tout)
+  set(L.d, { o: t >= tin - 0.01 ? 1 - ex : 0, y: -8 * ex })
+  L.ws.forEach((w, i) => { const p = E.dec(clamp((t - tin - i * stagger) / 0.62)); set(w, { o: p, y: (1 - p) * 36 }) })
+}
+// Object pop: soft spring 0.9→1, quick fade in; same exit as text.
+function pop(e, t, tin, tout = 1e9, extra = {}) {
+  const a = t - tin
+  const sp = a <= 0 ? 0 : soft(a / 0.8)
+  const ex = exitP(t, tout)
+  set(e, { o: clamp(a / 0.25) * (1 - ex), s: (0.9 + 0.1 * sp) * (1 - 0.03 * ex), x: extra.x ?? 0, y: (extra.y ?? 0) - 8 * ex })
+}
+function moveAlong(e, t, t0, dur, x0, y0, x1, y1, lift = 160) {
+  const p = E.dec(clamp((t - t0) / dur))
+  const cx = (x0 + x1) / 2, cy = Math.min(y0, y1) - lift
+  const x = (1 - p) * (1 - p) * x0 + 2 * (1 - p) * p * cx + p * p * x1
+  const y = (1 - p) * (1 - p) * y0 + 2 * (1 - p) * p * cy + p * p * y1
+  e.style.left = x + 'px'; e.style.top = y + 'px'
+  e.style.opacity = t >= t0 && p < 1 ? 1 : 0
+  return p
+}
+const lockSvg = (c, size) => `<svg width="${size}" height="${size}" viewBox="0 0 16 16"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="${c}"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" fill="none" stroke="${c}" stroke-width="1.6"/></svg>`
+const checkSvg = (c, size) => `<svg width="${size}" height="${size}" viewBox="0 0 16 16"><path d="M3 8.5l3.2 3L13 4.5" fill="none" stroke="${c}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+const markSvg = (frame, bars, size) => `<svg width="${size}" height="${size}" viewBox="0 0 32 32" style="overflow:visible">
+  <rect class="mk-frame" x="1" y="1" width="30" height="30" rx="7" pathLength="100" fill="none" stroke="${frame}" stroke-width="1.6"/>
+  <rect class="mk-b" x="6" y="19" width="6" height="7" fill="${bars[0]}" style="transform-box:fill-box;transform-origin:bottom"/>
+  <rect class="mk-b" x="13" y="13" width="6" height="13" fill="${bars[1]}" style="transform-box:fill-box;transform-origin:bottom"/>
+  <rect class="mk-b" x="20" y="7" width="6" height="19" fill="${bars[2]}" style="transform-box:fill-box;transform-origin:bottom"/></svg>`
+
+// Scenes: a camera layer and a HUD layer (copy lines don't zoom with the camera), shown only in [from, to).
+const scenes = []
+function scene(from, to, build) {
+  const layer = el('div', 'layer', camEl), hud = el('div', 'layer', hudEl)
+  scenes.push({ from, to, layer, hud, upd: build(layer, hud) })
+}
+
+// ---------- grounds & camera ----------
+const INK = [[9.8, 31.2 + 1.2], [110, 145], [165, 174.6]] // ink ground ranges (others salmon)
+function groundAt(t) { return INK.some(([a, b]) => t >= a && t < b) ? 'ink' : 'paper' }
+const CAM = [ // push moves: [t0, t1, s0, s1, cx, cy]
+  [46, 68.5, 1, 1.06, 960, 470],
+  [131, 136.5, 1, 1.12, 960, 470],
+  [175, 179.2, 1, 1.05, 960, 520],
+]
+function camAt(t) {
+  for (const [t0, t1, s0, s1, cx, cy] of CAM) {
+    if (t >= t0 - 0.5 && t < t1 + 1.5) {
+      const s = lerp(s0, s1, tw(t, t0, t1 - t0, E.emph))
+      return { s, ox: cx, oy: cy }
+    }
+  }
+  return { s: 1, ox: 960, oy: 540 }
+}
+
+// =====================================================================
+// PROBLEM 0–25
+// =====================================================================
+scene(0, 9.8, (L, H) => {
+  const head = words(L, 'P2P trading runs on liquidity.', 'abs h1', 'left:160px;top:400px')
+  const lab = box(L, 360, 360, 600, null, 'lbl', 'Merchant capital')
+  const cap = box(L, 720, 360, 600, null, 'lbl', '$6,000'); cap.style.textAlign = 'right'
+  const meter = box(L, 360, 420, 960, 110, 'box')
+  meter.style.overflow = 'visible'
+  const fill = box(meter, 0, 0, 0, 102); fill.style.background = 'var(--ink)'; fill.style.top = '0'
+  const over = box(meter, 952, -4, 0, 110, 'hatch'); over.style.borderRadius = '0 10px 10px 0'
+  const orders = ['Sell 2,500 USDC', 'Buy 2,000 USDC', 'Sell 1,500 USDC', 'Buy 3,000 USDC'].map((txt, i) => {
+    const c = box(L, 360 + i * 312, 600, 288, 88, 'pill', txt)
+    c.style.cssText += 'background:var(--lift);border:2px solid var(--rule);font-size:32px'
+    return c
+  })
+  const stamp = words(H, 'Not enough capital.', 'line', 'color:var(--down)')
+  const ORDER_T = [4.1, 4.9, 5.7, 6.7]
+  return (t) => {
+    showWords(head, t, 0.35, 3.3)
+    const g = exitP(t, 9.45)
+    pop(lab, t, 3.7, 9.45); pop(cap, t, 3.75, 9.45); pop(meter, t, 3.8, 9.45)
+    orders.forEach((c, i) => {
+      pop(c, t, ORDER_T[i], 9.45)
+      if (i === 3) c.style.borderColor = t >= 6.9 ? 'var(--down)' : 'var(--rule)'
+    })
+    const f = (2500 * tw(t, 4.3, 0.5) + 2000 * tw(t, 5.1, 0.5) + 1500 * tw(t, 5.9, 0.5)) / 6000
+    fill.style.width = (952 * f) + 'px'
+    over.style.width = (480 * tw(t, 6.95, 0.5)) + 'px'
+    showWords(stamp, t, 7.5, 9.4)
+  }
+})
+
+scene(9.8, 28.45, (L, H) => {
+  // idle capital: a field of coins, which later gathers into the "people" cluster
+  const dots = []
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 8; c++) {
+    const d = box(L, 0, 0, 44, 44, 'pill', '$')
+    d.style.cssText += 'background:var(--paper);color:var(--ink);font-size:24px;font-weight:800'
+    dots.push({ d, gx: 520 + c * 120, gy: 300 + r * 120, cx: 1180 + (dots.length % 6) * 64, cy: 470 + Math.floor(dots.length / 6) * 64 })
+  }
+  const l1 = words(H, 'Others have idle capital.', 'line', 'color:var(--paper)')
+  const l2 = words(H, 'Few want to run a P2P desk.', 'line', 'color:var(--paper)')
+  // split: merchants | people
+  const mLab = box(L, 300, 380, 700, null, '', 'Merchants need capital'); mLab.style.cssText += 'color:var(--paper);font-size:40px;font-weight:750'
+  const pLab = box(L, 1180, 380, 700, null, '', 'People have capital'); pLab.style.cssText += 'color:var(--paper);font-size:40px;font-weight:750'
+  const mMeter = box(L, 300, 470, 460, 70); mMeter.style.cssText += 'border:4px solid var(--paper);border-radius:10px;background:var(--paper)'
+  const stubL = box(L, 790, 503, 100, null, 'dash-h'), stubR = box(L, 1050, 503, 100, null, 'dash-h')
+  const mid = box(L, 890, 503, 0, null, 'dash-h')
+  const q = words(H, 'What if they connected?', 'line', 'color:var(--paper)')
+  return (t) => {
+    const gather = tw(t, 18.6, 1.0)
+    const out = exitP(t, 28.1)
+    dots.forEach((o, i) => {
+      o.d.style.left = lerp(o.gx, o.cx, gather) + 'px'
+      o.d.style.top = lerp(o.gy, o.cy, gather) + 'px'
+      const a = t - (9.95 + i * 0.04)
+      const sp = a <= 0 ? 0 : soft(a / 0.8)
+      const dim = t < 14.4 ? 1 : lerp(1, 0.45, tw(t, 14.4, 0.5)) * (1 - gather) + gather
+      set(o.d, { o: clamp(a / 0.25) * dim * (1 - out), s: lerp(0.9, 1, sp) * lerp(1, 0.82, gather) })
+    })
+    showWords(l1, t, 10.2, 13.9)
+    showWords(l2, t, 14.2, 18.3)
+    pop(mLab, t, 19.4, 28.1); pop(pLab, t, 19.8, 28.1); pop(mMeter, t, 19.5, 28.1)
+    pop(stubL, t, 20.3, 28.1); pop(stubR, t, 20.4, 28.1)
+    // the link completes (intro), then turns accent green
+    const link = tw(t, 25.3, 1.1)
+    mid.style.width = 160 * link + 'px'
+    const green = t >= 26.5
+    ;[stubL, stubR, mid].forEach((s) => (s.style.borderTopColor = green ? 'var(--upink)' : 'var(--paper)'))
+    set(mid, { o: (link > 0 ? 1 : 0) * (1 - out) })
+    showWords(q, t, 25.4, 28.0)
+  }
+})
+
+// =====================================================================
+// INTRO — the turn 28.4–33.4, then the idea 33.2–45
+// =====================================================================
+// Group A: paper-on-ink logo, drawn on.
+scene(28.4, 32.45, (L) => {
+  const mark = box(L, 840, 250, 240, 240, '', markSvg('var(--paper)', ['var(--paper)', 'var(--paper)', 'var(--idle)'], 240))
+  const frame = mark.querySelector('.mk-frame'), bars = [...mark.querySelectorAll('.mk-b')]
+  const word = el('div', 'abs center', L); word.style.cssText += 'top:540px;font-size:150px;font-weight:800;letter-spacing:-0.035em;color:var(--paper);line-height:1'
+  const letters = 'PoolX'.split('').map((c) => el('span', 'w', word, c)); letters.forEach((s) => (s.style.marginRight = '0'))
+  const tag = words(L, 'Community-backed liquidity', 'abs center', 'top:730px;font-size:46px;font-weight:600;color:var(--paper)')
+  return (t) => {
+    frame.style.strokeDasharray = '100'
+    frame.style.strokeDashoffset = 100 * (1 - tw(t, 28.6, 1.0))
+    bars.forEach((b, i) => { const a = t - (29.4 + i * 0.15); b.style.transform = `scaleY(${a <= 0 ? 0 : soft(a / 0.8)})` })
+    letters.forEach((s, i) => { const p = E.dec(clamp((t - 29.7 - i * 0.09) / 0.7)); set(s, { o: p, y: -90 * (1 - p), blur: 12 * (1 - p) }) })
+    showWords(tag, t, 30.4, 1e9)
+  }
+})
+
+// Group B: the ink copy, inside the iris layer. It floods in from the mark, then settles to the corner and stays.
+const brand = el('div', 'layer', irisEl)
+const bMark = box(brand, 840, 250, 240, 240, '', markSvg('var(--ink)', ['var(--ink)', 'var(--ink)', 'var(--idle)'], 240))
+bMark.querySelectorAll('.mk-b').forEach((b) => (b.style.transform = 'scaleY(1)'))
+bMark.querySelector('.mk-frame').setAttribute('fill', 'var(--ink)')
+bMark.querySelectorAll('.mk-b').forEach((b, i) => b.setAttribute('fill', i === 2 ? 'var(--idle)' : 'var(--paper)'))
+bMark.style.transformOrigin = '0 0'
+const bWord = el('div', 'abs center', brand); bWord.style.cssText += 'top:540px;font-size:150px;font-weight:800;letter-spacing:-0.035em;line-height:1'
+const bWordIn = el('span', '', bWord, 'PoolX'); bWordIn.style.display = 'inline-block'; bWordIn.style.transformOrigin = '0 0'
+const bTag = el('div', 'abs center', brand, 'Community-backed liquidity'); bTag.style.cssText += 'top:730px;font-size:46px;font-weight:600;word-spacing:0.02em'
+let wordBox = null
+function renderBrand(t) {
+  const flood = tw(t, 31.2, 1.2, E.emph)
+  const on = t >= 31.2 && t < 69.65
+  irisEl.style.display = on ? 'block' : 'none'
+  if (!on) return
+  const flooding = t < 32.4
+  irisEl.style.background = flooding ? 'var(--paper)' : 'transparent'
+  irisEl.style.clipPath = flooding ? `circle(${2300 * flood}px at 960px 370px)` : 'none'
+  // In the flood the ink mark is a solid ink tile with paper bars (the app's logo).
+  wordBox ??= bWordIn.getBoundingClientRect()
+  const sc = stage.getBoundingClientRect().width / 1920
+  const wx = (wordBox.left - stage.getBoundingClientRect().left) / sc, wy = (wordBox.top - stage.getBoundingClientRect().top) / sc
+  const k = tw(t, 32.55, 0.9, E.emph)
+  const ex = exitP(t, 69.3)
+  // mark: 240px at (840,250) → 64px at (64,40)
+  set(bMark, { o: 1 - ex, x: lerp(0, 64 - 840, k), y: lerp(0, 40 - 250, k), s: lerp(1, 64 / 240, k) })
+  // wordmark: 150px → 48px beside the mark. It trails the mark by 0.18s so it never crosses over it.
+  const kw = tw(t, 32.73, 0.9, E.emph)
+  set(bWordIn, { o: 1 - ex, x: lerp(0, 146 - wx, kw), y: lerp(0, 46 - wy, kw), s: lerp(1, 48 / 150, kw) })
+  set(bTag, { o: 1 - tw(t, 32.45, 0.3, E.acc) })
+}
+
+scene(33.2, 45, (L, H) => {
+  const card = box(L, 700, 290, 640, 400)
+  card.style.cssText += 'background:var(--lift);border:2px solid var(--rule);border-radius:24px'
+  box(card, 44, 40, 560, null, '', 'Merchant vault').style.cssText += 'font-size:46px;font-weight:800;letter-spacing:-0.02em'
+  const ver = box(card, 44, 104, 560, null, '', `${checkSvg('var(--up)', 30)} Verified merchant`)
+  ver.style.cssText += 'display:flex;gap:10px;align-items:center;font-size:30px;font-weight:650;color:var(--up)'
+  const pool = box(card, 44, 176, 440, 70, 'box'); pool.style.borderWidth = '3px'
+  const idle = box(pool, 0, 0, 0, null, 'seg'); idle.style.background = 'var(--idle)'
+  box(card, 500, 176, 96, 70, '', lockSvg('var(--paper)', 30)).style.cssText += 'background:var(--ink);border-radius:8px;display:flex;align-items:center;justify-content:center'
+  const price = box(card, 44, 282, 400, null, '', '1.0000'); price.style.cssText += 'font-size:72px;font-weight:800;letter-spacing:-0.03em'
+  box(card, 300, 312, 200, null, '', 'USDC / share').style.cssText += 'font-size:24px;font-weight:600;color:var(--ink3)'
+  const chg = box(card, 450, 300, 150, null, '', '+1.65%'); chg.style.cssText += 'font-size:32px;font-weight:750;color:var(--up);text-align:right'
+  const backers = [], chips = []
+  for (let i = 0; i < 10; i++) {
+    const a = (-60 + i * (120 / 9)) * Math.PI / 180
+    const x = 470 - Math.cos(a) * 240, y = 470 + Math.sin(a) * 300
+    const d = box(L, x, y, 40, 40); d.style.cssText += 'border-radius:50%;background:var(--ink)'
+    const g = box(d, 0, 0, 40, 40); g.style.cssText += 'border-radius:50%;background:var(--up)'
+    const c = box(L, 0, 0, 22, 22); c.style.cssText += 'border-radius:50%;background:var(--idle);border:2px solid var(--ink)'
+    backers.push({ d, g, x, y }); chips.push(c)
+  }
+  const l1 = words(H, 'Many backers. One verified merchant.', 'line')
+  const l2 = words(H, 'Share in the trading profit.', 'line')
+  return (t) => {
+    const out = 44.5
+    pop(card, t, 33.3, out)
+    let filled = 0
+    backers.forEach((b, i) => {
+      pop(b.d, t, 33.4 + i * 0.05, out)
+      moveAlong(chips[i], t, 34.2 + i * 0.09, 0.9, b.x + 9, b.y + 9, 700 + 44 + 60 + i * 34, 290 + 176 + 24, 120)
+      filled += 0.1 * tw(t, 34.2 + i * 0.09 + 0.85, 0.4, E.dec)
+      set(b.g, { o: tw(t, 38.8 + i * 0.06, 0.4, E.std) })
+    })
+    idle.style.width = 434 * filled + 'px'
+    const pr = tw(t, 38.6, 1.6, E.emph)
+    price.textContent = (1 + 0.0165 * pr).toFixed(4)
+    price.style.color = pr > 0 ? 'var(--up)' : 'var(--ink)'
+    pop(chg, t, 40.2, out)
+    showWords(l1, t, 33.5, 38.0)
+    showWords(l2, t, 38.4, 44.4)
+  }
+})
+
+// =====================================================================
+// HOW IT WORKS 45–70 — the vault tape builds, one step per line
+// =====================================================================
+scene(45, 70, (L, H) => {
+  const PX = 360, PY = 400, PW = 1000, PH = 130
+  const title = box(L, PX, 318, 400, null, '', 'Vault'); title.style.cssText += 'font-size:44px;font-weight:800;letter-spacing:-0.02em'
+  const price = box(L, PX + PW - 500, 318, 500, null, '', ''); price.style.cssText += 'text-align:right;font-size:44px;font-weight:800;color:var(--up)'
+  const pool = box(L, PX, PY, PW, PH, 'box')
+  const idle = box(pool, 0, 0, 0, null, 'seg'); idle.style.background = 'var(--idle)'
+  const outS = box(pool, 0, 0, 0, null, 'seg'); outS.style.background = 'var(--out)'
+  const prof = box(pool, 0, 0, 0, null, 'seg'); prof.style.background = 'var(--up)'
+  const bond = box(L, PX + PW + 24, PY, 180, PH, '', lockSvg('var(--paper)', 52))
+  bond.style.cssText += 'background:var(--ink);border-radius:10px;display:flex;align-items:center;justify-content:center'
+  const bondLab = box(L, PX + PW + 24, PY + PH + 18, 360, null, 'lbl', 'Collateral, locked')
+  const limit = box(L, PX + PW * 0.6, PY - 22, null, PH + 44, 'dash-v')
+  const limitLab = box(L, PX + PW * 0.6 + 14, PY - 52, 300, null, 'lbl', 'Draw limit'); limitLab.style.fontSize = '26px'
+  const toM = box(L, PX + PW * 0.6 - 150, PY + PH + 30, 300, 70, 'pill', 'To merchant →')
+  toM.style.cssText += 'background:var(--out);color:var(--paper);font-size:28px'
+  const names = ['A', 'B', 'C'], share = [0.4, 0.35, 0.25]
+  const bk = names.map((n, i) => {
+    const x = 560 + i * 280, y = 680
+    const d = box(L, x, y, 84, 84, 'pill', n); d.style.cssText += 'background:var(--ink);color:var(--paper);font-size:36px;font-weight:800'
+    const sh = box(L, x + 100, y + 14, 150, 56, 'pill', 'shares'); sh.style.cssText += 'background:var(--lift);border:2px solid var(--ink);font-size:24px'
+    const gn = box(L, x + 100, y + 14, 150, 56, 'pill', '+1.2%'); gn.style.cssText += 'background:var(--up);color:var(--paper);font-size:26px'
+    const c = box(L, 0, 0, 30, 30); c.style.cssText += 'border-radius:50%;background:var(--idle);border:3px solid var(--ink)'
+    return { d, sh, gn, c, x, y }
+  })
+  const lines = [
+    ['Merchants lock collateral first.', 47.0, 50.8],
+    ['Backers add USDC and get shares.', 51.0, 55.8],
+    ['Merchants draw within limits.', 56.0, 58.8],
+    ['Profit raises the share price.', 59.1, 62.3],
+    ['Each backer earns their share.', 62.6, 69.2],
+  ].map(([s, a, b]) => [words(H, s, 'line'), a, b])
+  return (t) => {
+    const out = 69.3
+    pop(title, t, 45.4, out); pop(pool, t, 45.3, out)
+    pop(bond, t, 47.2, out, { x: 60 * (1 - tw(t, 47.2, 0.7, E.dec)) }); pop(bondLab, t, 47.6, out)
+    let landed = 0
+    bk.forEach((b, i) => {
+      pop(b.d, t, 51.2 + i * 0.12, out)
+      moveAlong(b.c, t, 51.6 + i * 0.25, 0.8, b.x + 27, b.y + 27, PX + 40 + i * 200, PY + 50, 140)
+      landed += share[i] * tw(t, 51.6 + i * 0.25 + 0.75, 0.45, E.dec)
+      pop(b.sh, t, 53.6 + i * 0.12, 62.7)
+      pop(b.gn, t, 62.9 + i * 0.12, out)
+    })
+    // idle fills as deposits land; the draw moves part of it out (indigo); repayment brings it back plus profit
+    const draw = tw(t, 56.6, 1.0) * (1 - tw(t, 59.3, 1.0))
+    const idleF = 0.9 * landed - 0.45 * draw
+    const W = PW - 8
+    idle.style.width = W * Math.max(0, idleF) + 'px'
+    outS.style.left = W * Math.max(0, idleF) + 'px'; outS.style.width = W * 0.45 * draw + 'px'
+    const pf = 0.02 * tw(t, 59.3, 1.0)
+    prof.style.left = W * (Math.max(0, idleF) + 0.45 * draw) + 'px'; prof.style.width = W * pf + 'px'
+    pop(limit, t, 56.2, 59.0); pop(limitLab, t, 56.3, 59.0); pop(toM, t, 57.4, 59.0)
+    const pr = tw(t, 60.0, 1.2)
+    price.textContent = t >= 59.6 ? `${(1 + 0.012 * pr).toFixed(4)}` : ''
+    pop(price, t, 59.6, out)
+    lines.forEach(([l, a, b]) => showWords(l, t, a, b))
+  }
+})
+
+// =====================================================================
+// WHY SOLANA 110–145 (ink)
+// =====================================================================
+scene(110, 145, (L, H) => {
+  const head = words(L, 'Built on Solana.', 'abs h1', 'left:160px;top:400px;color:var(--paper);font-size:140px')
+  const cards = [
+    ['Contributions', 'deposit · withdraw'],
+    ['Collateral', 'create_vault · bond'],
+    ['Shares', 'share mint'],
+    ['Repayments', 'repay · liquidate'],
+  ].map(([a, b], i) => {
+    const c = box(L, 160 + i * 410, 330, 370, 260, 'glass')
+    box(c, 36, 44, 320, null, '', a).style.cssText += 'color:var(--paper);font-size:44px;font-weight:800;letter-spacing:-0.02em'
+    box(c, 36, 190, 320, null, 'cap', b).style.cssText += 'color:rgb(243 220 203 / 0.62);font-size:24px'
+    return c
+  })
+  const coin = box(L, 830, 250, 260, 260, 'pill', '$'); coin.style.cssText += 'border:8px solid var(--paper);color:var(--paper);font-size:150px;font-weight:800'
+  const usdc = box(L, 0, 560, 1920, null, 'center', 'USDC'); usdc.style.cssText += 'color:var(--paper);font-size:64px;font-weight:800;letter-spacing:-0.02em'
+  const ledger = box(L, 410, 220, 1100, 520, 'glass')
+  const rows = [['Deposit', '500 USDC'], ['Draw', '4,500 USDC'], ['Repay', '4,581 USDC'], ['Liquidate', '400 USDC bond']].map(([a, b], i) => {
+    const r = box(ledger, 0, 30 + i * 118, 1100, 110)
+    if (i > 0) r.style.borderTop = '1px solid rgb(243 220 203 / 0.14)'
+    box(r, 56, 30, 360, null, '', a).style.cssText += 'color:var(--paper);font-size:44px;font-weight:750'
+    box(r, 400, 32, 400, null, '', b).style.cssText += 'color:rgb(243 220 203 / 0.75);font-size:40px;font-weight:600'
+    const ok = box(r, 790, 34, 280, null, '', `${checkSvg('var(--upink)', 34)} Confirmed`)
+    ok.style.cssText += 'display:flex;gap:10px;align-items:center;justify-content:flex-end;color:var(--upink);font-size:32px;font-weight:650;width:254px'
+    return r
+  })
+  const lock = box(L, 860, 300, 200, 200, '', lockSvg('var(--paper)', 200))
+  const lines = [
+    ['One program keeps the books.', 115.4, 121.6],
+    ['One unit of account.', 122.5, 127.1],
+    ['Every move, verifiable on-chain.', 127.8, 138.0],
+    ['Rules enforced by the program.', 138.9, 144.5],
+  ].map(([s, a, b]) => [words(H, s, 'line', 'color:var(--paper)'), a, b])
+  return (t) => {
+    showWords(head, t, 110.4, 114.6)
+    cards.forEach((c, i) => pop(c, t, 115.6 + i * 1.2, 121.7))
+    pop(coin, t, 122.3, 127.2); pop(usdc, t, 122.6, 127.2)
+    pop(ledger, t, 127.7, 138.2)
+    rows.forEach((r, i) => pop(r, t, 128.0 + i * 0.9, 138.2))
+    pop(lock, t, 138.8, 144.6)
+    lines.forEach(([l, a, b]) => showWords(l, t, a, b))
+  }
+})
+
+// =====================================================================
+// TRUST 145–165 (salmon)
+// =====================================================================
+scene(145, 165, (L, H) => {
+  const PX = 360, PY = 380, PW = 1000, PH = 130
+  const pool = box(L, PX, PY, PW, PH, 'box')
+  const idle = box(pool, 0, 0, 0, null, 'seg'); idle.style.background = 'var(--idle)'
+  const outS = box(pool, 0, 0, 0, null, 'seg'); outS.style.background = 'var(--out)'
+  const loss = box(pool, 0, 0, 0, null, 'seg hatch')
+  const bond = box(L, PX + PW + 24, PY, 180, PH, '', lockSvg('var(--paper)', 52))
+  bond.style.cssText += 'background:var(--ink);border-radius:10px;display:flex;align-items:center;justify-content:center'
+  const legend = box(L, PX, PY + PH + 30, 1300, null, '', `
+    <span style="display:inline-flex;align-items:center;gap:12px;margin-right:48px"><i style="width:22px;height:22px;background:var(--idle);border-radius:4px;display:inline-block"></i>Idle</span>
+    <span style="display:inline-flex;align-items:center;gap:12px;margin-right:48px"><i style="width:22px;height:22px;background:var(--out);border-radius:4px;display:inline-block"></i>With the merchant</span>
+    <span style="display:inline-flex;align-items:center;gap:12px">${lockSvg('var(--ink)', 26)}Bond, locked</span>`)
+  legend.style.cssText += 'font-size:32px;font-weight:650;color:var(--ink2)'
+  const lossLab = box(L, PX + PW * 0.75, PY + PH + 30, 300, null, 'lbl', 'Loss'); lossLab.style.color = 'var(--down)'
+  const coverLab = box(L, PX + PW * 0.42, PY + PH + 30, 360, null, 'lbl', 'Bond covers first')
+  // price record (step chart)
+  const svgNS = 'http://www.w3.org/2000/svg'
+  const chart = box(L, 360, 280, 1200, 420)
+  chart.innerHTML = `<svg width="1200" height="420" viewBox="0 0 1200 420" style="overflow:visible">
+    <path class="area" d="" fill="var(--deep)"/>
+    <line x1="0" y1="360" x2="1200" y2="360" stroke="var(--rule2)" stroke-width="2" stroke-dasharray="10 10"/>
+    <path class="ln" d="" fill="none" stroke="var(--ink)" stroke-width="5" pathLength="100"/>
+  </svg>`
+  const pts = [1.0, 1.0058, 1.011, 1.0165]
+  const X = (i) => 40 + i * 340, Y = (p) => 360 - (p - 1) / 0.0165 * 280
+  let d = `M ${X(0)} ${Y(pts[0])}`
+  for (let i = 1; i < pts.length; i++) d += ` H ${X(i)} V ${Y(pts[i])}`
+  d += ` H 1180`
+  chart.querySelector('.ln').setAttribute('d', d)
+  chart.querySelector('.area').setAttribute('d', d + ' V 360 H 40 Z')
+  const ticks = [1, 2, 3].map((i) => {
+    const k = box(chart, X(i) - 13, Y(pts[i]) - 13, 26, 26); k.style.cssText += 'border-radius:50%;background:var(--up);border:4px solid var(--lift)'
+    return k
+  })
+  const lines = [
+    ['See where your money is.', 145.5, 151.6],
+    ['A record anyone can check.', 152.2, 156.2],
+    ['Risk remains. Collateral absorbs it first.', 157.0, 164.4],
+  ].map(([s, a, b]) => [words(H, s, 'line'), a, b])
+  return (t) => {
+    const phase1 = t < 152, phase3 = t >= 156.5
+    const W = PW - 8
+    // phase 1: where the money is
+    pop(pool, t, phase3 ? 156.8 : 145.3, phase3 ? 164.5 : 151.7)
+    pop(bond, t, phase3 ? 156.9 : 145.8, phase3 ? 164.5 : 151.7)
+    pop(legend, t, 146.4, 151.7)
+    if (!phase3) {
+      idle.style.width = W * 0.344 * tw(t, 145.6, 1.0) + 'px'
+      outS.style.left = W * 0.344 * tw(t, 145.6, 1.0) + 'px'
+      outS.style.width = W * 0.656 * tw(t, 145.8, 1.0) + 'px'
+      loss.style.width = '0px'
+      bond.style.left = PX + PW + 24 + 'px'; bond.style.width = '180px'
+    } else {
+      // phase 3: a default — the bond slides into the pool and covers part; the rest is written off
+      const m = tw(t, 158.2, 1.0)
+      idle.style.width = W * 0.42 + 'px'
+      outS.style.left = W * 0.42 + 'px'; outS.style.width = W * 0.58 * (1 - tw(t, 159.4, 0.6)) + 'px'
+      loss.style.left = W * 0.75 + 'px'; loss.style.width = W * 0.25 * tw(t, 159.4, 0.6) + 'px'
+      bond.style.left = lerp(PX + PW + 24, PX + 4 + W * 0.42, m) + 'px'
+      bond.style.width = lerp(180, W * 0.33, m) + 'px'
+      bond.style.height = lerp(PH, PH - 8, m) + 'px'; bond.style.top = lerp(PY, PY + 4, m) + 'px'
+    }
+    pop(coverLab, t, 159.6, 164.5); pop(lossLab, t, 159.8, 164.5)
+    // phase 2: the record
+    const ln = chart.querySelector('.ln')
+    ln.style.strokeDasharray = '100'; ln.style.strokeDashoffset = 100 * (1 - tw(t, 152.3, 1.5))
+    pop(chart, t, 152.15, 156.3)
+    chart.querySelector('.area').style.opacity = tw(t, 153.6, 0.6, E.std)
+    ticks.forEach((k, i) => pop(k, t, 152.8 + i * 0.4, 156.3))
+    lines.forEach(([l, a, b]) => showWords(l, t, a, b))
+  }
+})
+
+// =====================================================================
+// CLOSING 165–180 — three lines on ink, then the end card on salmon
+// =====================================================================
+scene(165, 180, (L, H) => {
+  const trip = [
+    ['Not only for big capital.', 165.4, 167.9, 'var(--paper)'],
+    ['Everyone, together.', 168.4, 170.9, 'var(--paper)'],
+    ['Powering P2P markets.', 171.4, 174.2, 'var(--upink)'],
+  ].map(([s, a, b, c]) => [words(L, s, 'abs center h1', `top:470px;color:${c}`), a, b])
+  const mark = box(L, 860, 300, 200, 200, '', markSvg('var(--ink)', ['var(--paper)', 'var(--paper)', 'var(--idle)'], 200))
+  mark.querySelector('.mk-frame').setAttribute('fill', 'var(--ink)')
+  mark.querySelectorAll('.mk-b').forEach((b) => (b.style.transform = 'scaleY(1)'))
+  const word = words(L, 'PoolX', 'abs center', 'top:540px;font-size:130px;font-weight:800;letter-spacing:-0.035em;line-height:1')
+  const tag = words(L, 'Community-powered liquidity for P2P trading.', 'abs center', 'top:704px;font-size:42px;font-weight:600;color:var(--ink2)')
+  const sol = words(L, 'Built on Solana', 'abs center cap', 'top:786px;font-size:28px;color:var(--ink3)')
+  return (t) => {
+    trip.forEach(([l, a, b]) => showWords(l, t, a, b))
+    pop(mark, t, 174.8)
+    showWords(word, t, 175.1, 1e9); showWords(tag, t, 175.6, 1e9, 0.08); showWords(sol, t, 176.0, 1e9)
+  }
+})
+
+// ---------- clock ----------
+window.renderAt = function (t) {
+  groundEl.style.background = groundAt(t) === 'ink' ? 'var(--ink)' : 'var(--paper)'
+  const c = camAt(t)
+  camEl.style.transformOrigin = `${c.ox}px ${c.oy}px`
+  camEl.style.transform = `scale(${c.s})`
+  for (const s of scenes) {
+    const on = t >= s.from && t < s.to
+    s.layer.style.display = on ? 'block' : 'none'
+    s.hud.style.display = on ? 'block' : 'none'
+    if (on) s.upd(t)
+  }
+  renderBrand(t)
+  fadeEl.style.opacity = tw(t, 179.2, 0.8, E.std)
+}
+window.SECTIONS = [
+  ['01-problem', 0, 25], ['02-intro', 25, 45], ['03-how-it-works', 45, 70],
+  ['05-why-solana', 110, 145], ['06-trust', 145, 165], ['07-closing', 165, 180],
+]
+
+// ---------- preview player (not used when rendering) ----------
+const params = new URLSearchParams(location.search)
+if (!params.has('render')) {
+  const fit = () => { const k = Math.min(innerWidth / 1920, innerHeight / 1080); stage.style.transform = `scale(${k})` }
+  addEventListener('resize', fit); fit()
+  let t = Number(params.get('t') ?? 0), last = performance.now(), playing = true
+  addEventListener('keydown', (e) => {
+    if (e.code === 'Space') playing = !playing
+    if (e.code === 'ArrowRight') t += 2
+    if (e.code === 'ArrowLeft') t = Math.max(0, t - 2)
+    if (e.code === 'KeyD' && t >= 70 && t < 110) t = 110
+  })
+  document.fonts.ready.then(() => {
+    const loop = (now) => {
+      if (playing) t += (now - last) / 1000
+      last = now
+      if (t >= 70 && t < 110) t = 110 // the demo clip goes here
+      if (t > 180) t = 0
+      window.renderAt(t)
+      requestAnimationFrame(loop)
+    }
+    requestAnimationFrame(loop)
+  })
+}
+</script>
+</body>
+</html>
