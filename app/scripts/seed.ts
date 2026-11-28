@@ -193,6 +193,17 @@ const PLANS: VaultPlan[] = [
     deposits: [],
     cycles: [],
   },
+  {
+    // Goes overdue in a minute; `node scripts/liquidate.ts` then shows a default end to end.
+    key: 'merchant-ikeja',
+    name: 'Ikeja Night Desk',
+    bond: 400,
+    feeBps: 3000,
+    termSecs: 60,
+    deposits: [['backer-3', 1_600]],
+    cycles: [[1_200, 1_224]],
+    openDraw: 1_200,
+  },
 ]
 
 async function vaultAccounts(merchant: Keypair) {
