@@ -1,7 +1,10 @@
 """
-Voice the film with Piper TTS and mix it onto the silent cut.
+Voice the film with a local text-to-speech engine and mix it onto the silent cut.
 
-  python film/voiceover.py --piper <piper.exe> --model <voice.onnx>
+  python film/voiceover.py --engine kokoro --model kokoro-v1.0.onnx --voices voices-v1.0.bin [--voice af_heart]
+  python film/voiceover.py --engine piper --piper piper.exe --model en_US-lessac-medium.onnx
+
+Kokoro (kokoro-onnx) sounds the most natural; Piper is lighter.
 
 Each line starts at its cue (seconds in the 2:58 film). A line that would run past the next cue starts
 later if there's room, otherwise it is re-voiced slightly faster (down to 0.85x length). Prints the final
@@ -61,8 +64,20 @@ LINES = [
 GAP = 0.2  # minimum silence between lines
 
 
-def voice(piper, model, text, path, scale):
-    subprocess.run([piper, '--model', model, '--output_file', path, '--length_scale', str(scale), '--sentence_silence', '0.15'],
+_kokoro = None
+
+
+def voice(a, text, path, scale):
+    """Voice one line to `path`; `scale` is a length scale (lower = faster). Returns the duration in seconds."""
+    global _kokoro
+    if a.engine == 'kokoro':
+        import soundfile as sf
+        from kokoro_onnx import Kokoro
+        _kokoro = _kokoro or Kokoro(a.model, a.voices)
+        samples, rate = _kokoro.create(text, voice=a.voice, speed=round(1 / scale, 3), lang='en-us')
+        sf.write(path, samples, rate)
+        return len(samples) / rate
+    subprocess.run([a.piper, '--model', a.model, '--output_file', path, '--length_scale', str(scale), '--sentence_silence', '0.15'],
                    input=text.encode('utf-8'), check=True, capture_output=True)
     with wave.open(path) as w:
         return w.getnframes() / w.getframerate()
@@ -70,9 +85,12 @@ def voice(piper, model, text, path, scale):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--piper', required=True)
-    ap.add_argument('--model', required=True)
-    ap.add_argument('--scale', type=float, default=0.95, help='Piper length_scale; lower is faster')
+    ap.add_argument('--engine', choices=['piper', 'kokoro'], default='piper')
+    ap.add_argument('--piper', help='piper.exe (piper engine)')
+    ap.add_argument('--model', required=True, help='voice .onnx (piper) or kokoro-v1.0.onnx (kokoro)')
+    ap.add_argument('--voices', help='voices-v1.0.bin (kokoro engine)')
+    ap.add_argument('--voice', default='af_heart', help='kokoro voice name')
+    ap.add_argument('--scale', type=float, default=0.95, help='length scale; lower is faster')
     a = ap.parse_args()
     os.makedirs(WORK, exist_ok=True)
 
@@ -81,7 +99,7 @@ def main():
         path = os.path.join(WORK, f'{i:02d}.wav')
         scale = a.scale
         while True:
-            dur = voice(a.piper, a.model, text, path, scale)
+            dur = voice(a, text, path, scale)
             start = max(cue, prev_end + GAP)
             if start + dur <= deadline or scale <= 0.85:
                 break
@@ -98,7 +116,9 @@ def main():
         ms = int(round(start * 1000))
         chains.append(f'[{k + 1}:a]aresample=48000,adelay={ms}|{ms}[a{k}]')
     mix = ''.join(f'[a{k}]' for k in range(len(placed)))
-    filt = ';'.join(chains) + f';{mix}amix=inputs={len(placed)}:normalize=0,highpass=f=70,loudnorm=I=-16:TP=-1.5:LRA=11,apad[vo]'
+    filt = ';'.join(chains) + f';{mix}amix=inputs={len(placed)}:normalize=0,highpass=f=70,' \
+        'acompressor=threshold=-20dB:ratio=2.5:attack=5:release=150,equalizer=f=3500:t=q:w=1:g=1.5,' \
+        'loudnorm=I=-16:TP=-1.5:LRA=11,apad[vo]'
     subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', FILM, *inputs, '-filter_complex', filt,
                     '-map', '0:v', '-map', '[vo]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-ar', '48000',
                     '-shortest', '-movflags', '+faststart', OUT], check=True)
