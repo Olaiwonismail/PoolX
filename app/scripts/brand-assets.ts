@@ -25,12 +25,17 @@ await new Promise<void>((r) => server.listen(0, '127.0.0.1', r))
 const port = (server.address() as { port: number }).port
 const browser = await chromium.launch({ executablePath: BROWSER, headless: true })
 
-for (const [asset, w, h] of [['logo', 1024, 1024], ['banner', 1500, 500]] as const) {
+for (const [asset, w, h] of [['logo', 1024, 1024], ['banner', 1500, 500], ['badge', 900, 120]] as const) {
   const page = await browser.newPage({ viewport: { width: w, height: h } })
   await page.goto(`http://127.0.0.1:${port}/film/brand.html?asset=${asset}`)
   await page.evaluate(() => document.fonts.ready.then(() => true))
-  await page.locator('#art').screenshot({ path: join(OUT, `poolx-${asset}.png`) })
+  await page.locator('#art').screenshot({ path: join(OUT, `poolx-${asset}.png`), omitBackground: asset === 'badge' })
   await page.close()
+}
+if (process.argv[2] === '--badge-only') {
+  await browser.close()
+  server.close()
+  process.exit(0)
 }
 
 const shots: [string, string, string][] = [

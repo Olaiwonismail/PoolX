@@ -18,6 +18,7 @@ import { extname, join, normalize } from 'node:path'
 const ROOT = join(import.meta.dirname, '../..')
 const OUT = join(ROOT, 'recordings', 'film')
 const DEMO = join(ROOT, 'recordings', 'poolx-backer-walkthrough.mp4')
+const BADGE = join(ROOT, 'recordings', 'brand', 'poolx-badge.png')
 const BROWSER = process.env.BROWSER ?? 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'
 const FPS = 30
 const PAPER = '0xf3dccb'
@@ -69,9 +70,17 @@ function assemble(sections: [string, number, number][]) {
   const before = parts.slice(0, 3), after = parts.slice(3)
   const inputs = [...before, DEMO, ...after].flatMap((p) => ['-i', p])
   const n = before.length + 1 + after.length
+  // The "LIVE DEMO" label (recordings/brand/poolx-badge.png, from scripts/brand-assets.ts) as a looped still.
+  inputs.push('-loop', '1', '-framerate', String(FPS), '-t', '40', '-i', BADGE)
+  const badgeIdx = n
   const norm = (i: number) => `[${i}:v]fps=${FPS},scale=1920:1080,setsar=1,format=yuv420p[v${i}]`
   const demoIdx = before.length
-  const demo = `[${demoIdx}:v]setpts=PTS/1.75,trim=duration=40,setpts=PTS-STARTPTS,fps=${FPS},scale=1728:1080,pad=1920:1080:96:0:color=${PAPER},setsar=1,format=yuv420p[v${demoIdx}]`
+  // The live clip reads as a screen recording: inset 1568×980 in a 2px ink frame on salmon, labelled underneath.
+  const demo =
+    `[${demoIdx}:v]setpts=PTS/1.75,trim=duration=40,setpts=PTS-STARTPTS,fps=${FPS},scale=1568:980,` +
+    `pad=1572:984:2:2:color=0x1c1714,pad=1920:1080:174:16:color=${PAPER},setsar=1[dm];` +
+    `[${badgeIdx}:v]format=rgba,fade=t=in:st=0.3:d=0.5:alpha=1[bd];` +
+    `[dm][bd]overlay=176:1014,format=yuv420p[v${demoIdx}]`
   const chains = Array.from({ length: n }, (_, i) => (i === demoIdx ? demo : norm(i)))
   const filter = `${chains.join(';')};${Array.from({ length: n }, (_, i) => `[v${i}]`).join('')}concat=n=${n}:v=1:a=0[out]`
   const dest = join(OUT, 'poolx-film-3min-silent.mp4')

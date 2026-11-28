@@ -26,7 +26,14 @@ const mark = (size) => `<svg width="${size}" height="${size}" viewBox="0 0 32 32
   <rect x="6" y="19" width="6" height="7" fill="#f3dccb"/><rect x="13" y="13" width="6" height="13" fill="#f3dccb"/><rect x="20" y="7" width="6" height="19" fill="#c69a7d"/></svg>`
 const lock = `<svg width="22" height="22" viewBox="0 0 16 16"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="#f3dccb"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" fill="none" stroke="#f3dccb" stroke-width="1.6"/></svg>`
 const asset = new URLSearchParams(location.search).get('asset') ?? 'logo'
-if (asset === 'logo') {
+if (asset === 'badge') {
+  // Label for the live demo segment of the film; rendered with a transparent background.
+  document.body.style.background = 'transparent'
+  document.body.innerHTML = `<div id="art" style="display:inline-flex;align-items:center;gap:16px;height:48px;padding:0 22px 0 18px;border-radius:999px;background:#1c1714;color:#f3dccb;font-size:22px;font-weight:600;white-space:nowrap">
+    <i style="width:12px;height:12px;border-radius:50%;background:#5fd3a0;box-shadow:0 0 0 4px rgb(95 211 160 / 0.25)"></i>
+    <b style="font-weight:800;letter-spacing:0.06em">LIVE DEMO</b>
+    <span style="opacity:0.75">Real app on Solana devnet · played at 1.75×</span></div>`
+} else if (asset === 'logo') {
   document.body.innerHTML = `<div class="logo" id="art">${mark(680)}</div>`
 } else {
   document.body.innerHTML = `<div class="banner" id="art">
